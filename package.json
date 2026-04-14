@@ -1,4 +1,24 @@
 {
+  "name": "cloud-computing-meal-recipe-organizer",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yesnext/Cloud-Computing-Meal-Recipe-Organizer.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/yesnext/Cloud-Computing-Meal-Recipe-Organizer/issues"
+  },
+  "homepage": "https://github.com/yesnext/Cloud-Computing-Meal-Recipe-Organizer#readme",
   "devDependencies": {
     "concurrently": "^9.2.1"
   }
