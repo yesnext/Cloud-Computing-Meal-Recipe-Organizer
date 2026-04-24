@@ -21,4 +21,14 @@ mongoose
       console.log(`Backend running on ${process.env.PORT || 5000}`);
     });
   })
-  .catch((err) => console.log(err));
+  .catch((err) => {
+    if (
+      err.message?.includes(
+        "The `uri` parameter to `openUri()` must be a string",
+      )
+    ) {
+      console.error("The MONGO_URI field in .env is invalid or incorrect");
+    } else {
+      console.error("Cannot connect to MongoDB:", err.message);
+    }
+  });
