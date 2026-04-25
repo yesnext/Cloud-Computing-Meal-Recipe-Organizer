@@ -1,0 +1,189 @@
+:root {
+  --primary: #3c5a93;
+  --secondary: #f5a962;
+  --background: #f3f5fb;
+  --surface: #ffffff;
+  --text-primary: #17233d;
+  --text-secondary: #4e5f7d;
+  --border: rgba(60, 90, 147, 0.12);
+  --shadow: 0 24px 80px rgba(17, 40, 93, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: linear-gradient(180deg, #eef2fb 0%, #f8fbff 100%);
+  color: var(--text-primary);
+}
+
+button, input, textarea {
+  font: inherit;
+}
+
+.App {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 32px 24px 60px;
+}
+
+.hero {
+  display: grid;
+  gap: 28px;
+  align-items: center;
+  padding: 40px 32px;
+  background: linear-gradient(135deg, rgba(60,90,147,0.95), rgba(229,158,79,0.95));
+  border-radius: 32px;
+  box-shadow: var(--shadow);
+  color: white;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(2.8rem, 4vw, 4.5rem);
+  line-height: 1.02;
+}
+
+.hero p {
+  max-width: 720px;
+  margin: 0;
+  font-size: 1.08rem;
+  opacity: 0.92;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.hero-actions button,
+.hero-actions a {
+  border: none;
+  border-radius: 999px;
+  padding: 14px 28px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hero-actions button {
+  background: white;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.hero-actions button:hover,
+.hero-actions a:hover {
+  transform: translateY(-2px);
+}
+
+.hero-actions a {
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.grid {
+  display: grid;
+  gap: 24px;
+  margin-top: 44px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: 0 16px 36px rgba(43, 64, 124, 0.08);
+}
+
+.card h2 {
+  margin-top: 0;
+  margin-bottom: 14px;
+  font-size: 1.35rem;
+}
+
+.card p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.75;
+}
+
+.feature-list {
+  display: grid;
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.feature-item {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+  border-radius: 20px;
+  background: #f7f9ff;
+}
+
+.feature-item strong {
+  display: block;
+  color: var(--primary);
+}
+
+.recipe-preview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.recipe-item {
+  background: #fafcff;
+  border-radius: 20px;
+  padding: 20px;
+  border: 1px solid rgba(60, 90, 147, 0.08);
+}
+
+.recipe-item h3 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+}
+
+.recipe-item span {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+footer {
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(60, 90, 147, 0.08);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .hero,
+  .recipe-preview {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .App {
+    padding: 24px 18px 40px;
+  }
+
+  .hero {
+    padding: 28px 20px;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
