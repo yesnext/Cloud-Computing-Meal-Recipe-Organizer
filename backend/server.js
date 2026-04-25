@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
+import Stripe from "stripe";
 
 dotenv.config();
 const app = express();
@@ -32,3 +33,17 @@ mongoose
       console.error("Cannot connect to MongoDB:", err.message);
     }
   });
+
+try {
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  console.log("Stripe Running");
+} catch (err) {
+  console.log("Running without Stripe:");
+  if (
+    err.message?.includes("Neither apiKey nor config.authenticator provide")
+  ) {
+    console.error("STRIPE_SECRET_KEY is Missing from .env");
+  } else {
+    console.error(err.message);
+  }
+}
