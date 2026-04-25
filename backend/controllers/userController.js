@@ -1,9 +1,10 @@
 import User from "../models/User.js";
+import bcrypt from "bcrypt";
 
 export const getUser = async (req, res) => {
   try {
     const userID = req.user.id;
-    const user = await User.findOne({ _id: userID });
+    const user = await User.findOne({ _id: userID }).select("-password");
     res.json(user);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -19,12 +20,15 @@ export const createUser = async (req, res) => {
         .status(400)
         .json({ message: "User with this email already exists" });
     }
+    const hashedPass = await bcrypt.hash(password, 10);
     const user = await User.create({
       name,
       email,
-      password, //TODO Make the passwords more secure, they can't stay plaintext like that
+      password: hashedPass,
     });
-    res.status(201).json({ success: true, data: user });
+    res
+      .status(201)
+      .json({ success: true, data: { name: user.name, email: user.email } });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -38,12 +42,18 @@ export const editUser = async (req, res) => {
       return res.status(404).json({ message: "User not Found" });
     }
 
-    //TODO Change this when implementing Secure Passwords
-    const updatedUser = await User.findByIdAndUpdate(userID, req.body, {
+    const updatedData = { ...req.body };
+    if (updatedData.password) {
+      updatedData.password = await bcrypt.hash(updatedData.password, 10);
+    }
+    const updatedUser = await User.findByIdAndUpdate(userID, updatedData, {
       new: true,
       runValidators: true,
     });
-    res.json({ success: true, data: updatedUser });
+    res.json({
+      success: true,
+      data: { name: updatedUser.name, email: updatedUser.email },
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
