@@ -24,14 +24,14 @@ function EventsList() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-background-light dark:bg-background-dark transition-colors">
       <Navigation />
       <div className="mx-auto max-w-7xl px-6 py-8">
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-semibold text-slate-900">Events</h1>
+          <h1 className="text-3xl font-semibold text-text-light dark:text-text-dark">Events</h1>
           <Link
             to="/events/new"
-            className="inline-flex items-center rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+            className="inline-flex items-center rounded-full bg-primary-light dark:bg-primary-dark hover:opacity-90 px-6 py-3 text-sm font-semibold text-text-light dark:text-text-dark transition"
           >
             Add Event
           </Link>
@@ -39,10 +39,10 @@ function EventsList() {
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
-            <div key={event.id} className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.08)]">
-              <h2 className="text-xl font-semibold text-slate-900 mb-2">{event.title}</h2>
-              <p className="text-slate-600 mb-4">{event.description}</p>
-              <div className="flex flex-wrap gap-2 text-xs text-slate-500">
+            <div key={event.id} className="rounded-[2rem] border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark p-6 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-colors">
+              <h2 className="text-xl font-semibold text-text-light dark:text-text-dark mb-2">{event.title}</h2>
+              <p className="text-secondary-light dark:text-secondary-dark mb-4">{event.description}</p>
+              <div className="flex flex-wrap gap-2 text-xs text-secondary-light dark:text-secondary-dark">
                 <span>{event.dateTime}</span>
                 <span>{event.duration} min</span>
                 <span>{event.capacity} guests</span>
