@@ -7,6 +7,15 @@ function EventsList() {
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [organizerNames, setOrganizerNames] = useState({})
+  const currentUser = JSON.parse(localStorage.getItem('user') || '{}')
+
+  const getOrganizerLabel = (organizerID) => {
+    if (!organizerID) return 'Organizer unknown'
+    const id = typeof organizerID === 'object' ? organizerID._id?.toString() || organizerID.toString() : organizerID.toString()
+    if (id === currentUser.id) return 'You'
+    return organizerNames[id] || `User ${id}`
+  }
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -17,7 +26,40 @@ function EventsList() {
             Authorization: `Bearer ${token}`
           }
         })
-        setEvents(response.data)
+        const fetchedEvents = response.data
+        setEvents(fetchedEvents)
+
+        const organizerIds = [
+          ...new Set(
+            fetchedEvents
+              .map((event) => {
+                const id = typeof event.organizerID === 'object' ? event.organizerID._id?.toString() || event.organizerID.toString() : event.organizerID
+                return id
+              })
+              .filter((id) => id && id !== currentUser.id),
+          ),
+        ]
+
+        const organizerNamesMap = {}
+        await Promise.all(
+          organizerIds.map(async (organizerID) => {
+            if (organizerNames[organizerID]) return
+            try {
+              const organizerRes = await axios.get(`http://localhost:5000/api/users/id/${organizerID}`, {
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+              })
+              organizerNamesMap[organizerID] = organizerRes.data?.name || `User ${organizerID}`
+            } catch (err) {
+              organizerNamesMap[organizerID] = `User ${organizerID}`
+            }
+          }),
+        )
+
+        if (Object.keys(organizerNamesMap).length > 0) {
+          setOrganizerNames((prev) => ({ ...prev, ...organizerNamesMap }))
+        }
       } catch (err) {
         setError('Failed to load events')
         console.error('Error fetching events:', err)
@@ -77,6 +119,7 @@ function EventsList() {
                       {event.status}
                     </span>
                   </div>
+                  <p className="mt-4 text-xs text-secondary-light dark:text-secondary-dark">Organized by: {getOrganizerLabel(event.organizerID)}</p>
                 </div>
               </Link>
             ))

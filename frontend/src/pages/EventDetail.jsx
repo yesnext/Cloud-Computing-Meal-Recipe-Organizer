@@ -63,12 +63,13 @@ function EventDetail() {
     }
   }
 
-  const getOrganizerLabel = (organizer) => {
-    if (!organizer) return 'Organizer unknown'
-    if (typeof organizer === 'object' && organizer._id === currentUser.id) return 'You'
-    if (typeof organizer === 'object' && organizer.name) return organizer.name
-    if (organizer === currentUser.id) return 'You'
-    return 'Unknown organizer'
+  const [organizerName, setOrganizerName] = useState('')
+
+  const getOrganizerLabel = (organizerID) => {
+    if (!organizerID) return 'Organizer unknown'
+    if (organizerName) return organizerName
+    if (organizerID === currentUser.id) return 'You'
+    return `User ${organizerID}`
   }
 
   const handleDelete = async () => {
@@ -94,7 +95,22 @@ function EventDetail() {
             Authorization: `Bearer ${token}`,
           },
         })
-        setEvent(response.data)
+        const eventData = response.data
+        setEvent(eventData)
+
+        const organizerID = typeof eventData.organizerID === 'object' ? eventData.organizerID._id : eventData.organizerID
+        if (organizerID && organizerID !== currentUser.id) {
+          try {
+            const organizerRes = await axios.get(`http://localhost:5000/api/users/id/${organizerID}`, {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            })
+            setOrganizerName(organizerRes.data?.name || '')
+          } catch (orgErr) {
+            console.warn('Unable to fetch organizer name:', orgErr)
+          }
+        }
       } catch (err) {
         setError(err.response?.data?.message || 'Unable to load event details')
         console.error('Error fetching event detail:', err)
@@ -104,8 +120,7 @@ function EventDetail() {
     }
 
     fetchEvent()
-    fetchInvites()
-  }, [id])
+  }, [id, currentUser.id])
 
   return (
     <div className="min-h-screen bg-background-light dark:bg-background-dark transition-colors">
@@ -171,7 +186,7 @@ function EventDetail() {
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-3 rounded-3xl bg-surface-light dark:bg-surface-dark p-6">
                   <h3 className="text-xl font-semibold text-text-light dark:text-text-dark">Details</h3>
-                  <p className="text-secondary-light dark:text-secondary-dark">Organizer: <span className="font-semibold text-text-light dark:text-text-dark">{getOrganizerLabel(event.organizerID)}</span></p>
+                  <p className="text-secondary-light dark:text-secondary-dark">Organizer: <span className="font-semibold text-text-light dark:text-text-dark">{getOrganizerLabel(typeof event.organizerID === 'object' ? event.organizerID._id : event.organizerID)}</span></p>
                   <p className="text-secondary-light dark:text-secondary-dark">Date & Time: <span className="font-semibold text-text-light dark:text-text-dark">{new Date(event.dateTime).toLocaleString()}</span></p>
                   <p className="text-secondary-light dark:text-secondary-dark">Duration: <span className="font-semibold text-text-light dark:text-text-dark">{event.duration} minutes</span></p>
                   <p className="text-secondary-light dark:text-secondary-dark">Capacity: <span className="font-semibold text-text-light dark:text-text-dark">{event.capacity} guests</span></p>
