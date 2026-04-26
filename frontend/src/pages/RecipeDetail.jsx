@@ -8,13 +8,14 @@ function RecipeDetail() {
   const [recipe, setRecipe] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [creatorName, setCreatorName] = useState('')
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}')
 
   const getCreatorLabel = (createdBy) => {
     if (!createdBy) return 'Author unknown'
-    if (typeof createdBy === 'object' && createdBy.name) return createdBy.name
-    if (createdBy === currentUser.id) return 'You'
-    return `User ${createdBy}`
+    const creatorId = typeof createdBy === 'object' ? createdBy._id?.toString() || createdBy.toString() : createdBy.toString()
+    if (creatorId === currentUser.id) return 'You'
+    return creatorName || `User ${creatorId}`
   }
 
   useEffect(() => {
@@ -26,7 +27,26 @@ function RecipeDetail() {
             Authorization: `Bearer ${token}`,
           },
         })
-        setRecipe(response.data)
+        const fetchedRecipe = response.data
+        setRecipe(fetchedRecipe)
+
+        const creatorId = typeof fetchedRecipe.createdBy === 'object' ? fetchedRecipe.createdBy._id?.toString() || fetchedRecipe.createdBy.toString() : fetchedRecipe.createdBy
+        if (!creatorId) {
+          setCreatorName('Author unknown')
+        } else if (creatorId === currentUser.id) {
+          setCreatorName('You')
+        } else {
+          try {
+            const creatorRes = await axios.get(`http://localhost:5000/api/users/id/${creatorId}`, {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            })
+            setCreatorName(creatorRes.data?.name || `User ${creatorId}`)
+          } catch (err) {
+            setCreatorName(`User ${creatorId}`)
+          }
+        }
       } catch (err) {
         setError(err.response?.data?.message || 'Unable to load recipe details')
         console.error('Error fetching recipe detail:', err)
