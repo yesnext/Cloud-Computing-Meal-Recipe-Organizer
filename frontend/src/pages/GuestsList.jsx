@@ -17,6 +17,7 @@ function GuestsList() {
   const [respondStatus, setRespondStatus] = useState('')
   const [respondNotes, setRespondNotes] = useState('')
   const [respondPlusOne, setRespondPlusOne] = useState(false)
+  const [plusOneEmail, setPlusOneEmail] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const token = localStorage.getItem('token')
@@ -43,16 +44,26 @@ function GuestsList() {
     setRespondStatus(invite.status)
     setRespondNotes(invite.dietNotes || '')
     setRespondPlusOne(invite.plusOne || false)
+    setPlusOneEmail('')
   }
 
-  const closeRespond = () => setRespondingId(null)
+  const closeRespond = () => {
+    setRespondingId(null)
+    setPlusOneEmail('')
+  }
 
   const handleRespond = async (inviteId) => {
     setSubmitting(true)
     try {
-      if (respondPlusOne) {
+      const invite = myInvites.find(i => i._id === inviteId);
+      if (respondPlusOne && !invite?.plusOnePaid) {
+        if (!plusOneEmail) {
+          alert('Please enter an email for your +1');
+          setSubmitting(false);
+          return;
+        }
         // Redirect to Stripe checkout for +1
-        const res = await axios.post(`http://localhost:5000/api/invites/${inviteId}/checkout`, {}, { headers: authHeader })
+        const res = await axios.post(`http://localhost:5000/api/invites/${inviteId}/checkout`, { plusOneEmail }, { headers: authHeader })
         if (res.data.url) {
           window.location.href = res.data.url;
           return;
@@ -190,16 +201,26 @@ function GuestsList() {
                           className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-2 text-sm text-text-light dark:text-text-dark focus:outline-none focus:border-primary-light dark:focus:border-primary-dark transition-colors"
                         />
                       </div>
-                      <div className="flex items-end pb-1">
+                      <div className="flex flex-col justify-end pb-1 space-y-2">
                         <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-text-light dark:text-text-dark">
                           <input
                             type="checkbox"
                             checked={respondPlusOne}
                             onChange={(e) => setRespondPlusOne(e.target.checked)}
                             className="w-4 h-4 accent-primary-light dark:accent-primary-dark"
+                            disabled={invite.plusOnePaid}
                           />
-                          Bringing a +1
+                          Bringing a +1 {invite.plusOnePaid ? '(Paid)' : ''}
                         </label>
+                        {respondPlusOne && !invite.plusOnePaid && (
+                          <input
+                            type="email"
+                            value={plusOneEmail}
+                            onChange={(e) => setPlusOneEmail(e.target.value)}
+                            placeholder="+1 Guest Email"
+                            className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-2 text-sm text-text-light dark:text-text-dark focus:outline-none focus:border-primary-light dark:focus:border-primary-dark transition-colors mt-2"
+                          />
+                        )}
                       </div>
                     </div>
                     <div className="flex gap-3">

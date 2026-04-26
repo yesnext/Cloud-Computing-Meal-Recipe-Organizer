@@ -45,7 +45,7 @@ mongoose
     }
   });
 
-let stripe;
+export let stripe;
 try {
   stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
   console.log("Stripe Running");
@@ -59,5 +59,3 @@ try {
     console.error(err.message);
   }
 }
-
-export { stripe };

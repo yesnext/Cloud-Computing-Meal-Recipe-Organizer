@@ -93,6 +93,7 @@ export const updateInviteStatus = async (req, res) => {
 export const createCheckoutSession = async (req, res) => {
   try {
     const { inviteID } = req.params;
+    const { plusOneEmail } = req.body;
     const userID = req.user.id;
 
     const invite = await GuestInvite.findById(inviteID).populate("eventID");
@@ -102,6 +103,25 @@ export const createCheckoutSession = async (req, res) => {
 
     if (invite.guestID.toString() !== userID) {
       return res.status(403).json({ message: "Not authorized for this invite" });
+    }
+
+    if (!plusOneEmail) {
+      return res.status(400).json({ message: "Please provide an email for your +1 guest" });
+    }
+
+    const plusOneUser = await User.findOne({ email: plusOneEmail });
+    if (!plusOneUser) {
+      return res.status(404).json({ message: "User with this email not found" });
+    }
+
+    if (plusOneUser._id.toString() === userID) {
+      return res.status(400).json({ message: "You cannot invite yourself as a +1" });
+    }
+
+    // Check if the +1 user is already invited
+    const existingInvite = await GuestInvite.findOne({ eventID: invite.eventID._id, guestID: plusOneUser._id });
+    if (existingInvite) {
+      return res.status(400).json({ message: "This user is already invited to this event" });
     }
 
     if (!stripe) {
@@ -127,6 +147,7 @@ export const createCheckoutSession = async (req, res) => {
       cancel_url: `http://localhost:5173/guests`,
       metadata: {
         inviteID: inviteID.toString(),
+        plusOneUserId: plusOneUser._id.toString()
       },
     });
 
@@ -153,7 +174,23 @@ export const handlePaymentSuccess = async (req, res) => {
         invite.plusOnePaid = true;
         invite.status = "Attending";
         await invite.save();
-        return res.json({ success: true, message: "Payment verified and invite updated" });
+
+        const plusOneUserId = session.metadata.plusOneUserId;
+        if (plusOneUserId) {
+          // Verify they aren't already invited before creating
+          const existing = await GuestInvite.findOne({ eventID: invite.eventID, guestID: plusOneUserId });
+          if (!existing) {
+            await GuestInvite.create({
+              eventID: invite.eventID,
+              guestID: plusOneUserId,
+              status: "Attending",
+              invitedBy: invite.guestID,
+              plusOnePaid: true
+            });
+          }
+        }
+
+        return res.json({ success: true, message: "Payment verified and +1 invite generated" });
       }
     }
     
