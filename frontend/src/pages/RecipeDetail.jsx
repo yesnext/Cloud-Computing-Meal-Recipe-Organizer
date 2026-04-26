@@ -167,7 +167,8 @@ function RecipeDetail() {
                 <div className="rounded-3xl bg-surface-light dark:bg-surface-dark p-6">
                   <h3 className="text-2xl font-semibold text-text-light dark:text-text-dark mb-4">Instructions</h3>
                   {recipe.instructions?.length ? (
-                    <ol className="space-y-4 text-secondary-light dark:text-secondary-dark list-decimal list-inside">
+                    <ol className="space-y-4 text-secondary-light dark:text-secondary-dark">
+
                       {recipe.instructions.map((step, index) => (
                         <li key={index} className="rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark p-4 pl-6 relative">
                           <span className="absolute left-4 top-4 font-bold text-primary-light dark:text-primary-dark">{index + 1}.</span>

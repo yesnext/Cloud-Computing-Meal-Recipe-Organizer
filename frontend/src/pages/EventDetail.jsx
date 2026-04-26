@@ -2,6 +2,10 @@ import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import Navigation from '../components/Navigation'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
+
+
 
 const INVITE_STATUS_STYLES = {
   Attending: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
@@ -120,7 +124,117 @@ function EventDetail() {
     }
 
     fetchEvent()
+    fetchInvites()
   }, [id, currentUser.id])
+
+  const handleExportCSV = () => {
+    const headers = ['Name', 'Email', 'Status', 'Plus One', 'Invited By', 'Diet Notes']
+    const rows = []
+
+    invites.forEach(inv => {
+      // Main Guest
+      rows.push([
+        `"${inv.guestID?.name || 'Unknown'}"`,
+        `"${inv.guestID?.email || 'N/A'}"`,
+        `"${inv.status}"`,
+        `"${inv.plusOne ? 'Yes' : 'No'}"`,
+        `"${inv.invitedBy?.name || 'Organizer'}"`,
+        `"${inv.dietNotes || ''}"`
+      ])
+
+      // Anonymous Plus One if it exists and no explicit invite exists
+      const hasExplicit = invites.some(other => other.invitedBy?._id === inv.guestID?._id)
+      if (inv.plusOne && inv.status === 'Attending' && !hasExplicit) {
+        rows.push([
+          `"+1 Guest of ${inv.guestID?.name}"`,
+          '"N/A"',
+          `"${inv.plusOneCheckedIn ? 'Checked In' : 'Confirmed'}"`,
+          '"N/A"',
+          `"${inv.guestID?.name}"`,
+          '""'
+        ])
+      }
+    })
+
+    const csvContent = [headers, ...rows].map(e => e.join(",")).join("\n")
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const link = document.createElement("a")
+    const url = URL.createObjectURL(blob)
+    link.setAttribute("href", url)
+    link.setAttribute("download", `GuestList_${event.title.replace(/\s+/g, '_')}.csv`)
+    link.style.visibility = 'hidden'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
+  const handleExportPDF = () => {
+    const doc = new jsPDF()
+    
+    // Header
+    doc.setFontSize(20)
+    doc.text(`Guest List: ${event.title}`, 14, 22)
+    doc.setFontSize(11)
+    doc.setTextColor(100)
+    doc.text(`Date: ${new Date(event.dateTime).toLocaleString()}`, 14, 30)
+    doc.text(`Organizer: ${getOrganizerLabel(event.organizerID?._id || event.organizerID)}`, 14, 35)
+
+    // Guest Table
+    const tableHeaders = [['Name', 'Email', 'Status', 'Connection', 'Diet Notes']]
+    const tableData = []
+
+    invites.forEach(inv => {
+      // Main Guest
+      tableData.push([
+        inv.guestID?.name || 'Unknown',
+        inv.guestID?.email || 'N/A',
+        inv.status,
+        inv.invitedBy ? `Guest of ${inv.invitedBy.name}` : 'Primary',
+        inv.dietNotes || '-'
+      ])
+
+      // Anonymous Plus One
+      const hasExplicit = invites.some(other => other.invitedBy?._id === inv.guestID?._id)
+      if (inv.plusOne && inv.status === 'Attending' && !hasExplicit) {
+        tableData.push([
+          `[Guest] of ${inv.guestID?.name}`,
+          'N/A',
+          inv.plusOneCheckedIn ? 'Checked In' : 'Confirmed',
+          'Plus One',
+          '-'
+        ])
+      }
+    })
+
+    autoTable(doc, {
+      startY: 45,
+      head: tableHeaders,
+      body: tableData,
+      theme: 'striped',
+      headStyles: { fillColor: [74, 222, 128] }, // Match your primary green
+    })
+
+
+    // Diet Summary / Recipe Section
+    const finalY = doc.lastAutoTable.finalY || 45
+    doc.setFontSize(16)
+    doc.setTextColor(0)
+    doc.text('Diet & Recipe Summary', 14, finalY + 15)
+    
+    doc.setFontSize(11)
+    if (event.recipesIncluded?.length > 0) {
+      event.recipesIncluded.forEach((recipe, i) => {
+        const yPos = finalY + 25 + (i * 10)
+        doc.text(`• ${recipe.title} (${recipe.cuisine || 'International'})`, 14, yPos)
+      })
+    } else {
+      doc.text('No specific recipes listed.', 14, finalY + 25)
+    }
+
+    doc.save(`EventReport_${event.title.replace(/\s+/g, '_')}.pdf`)
+  }
+
+
 
   return (
     <div className="min-h-screen bg-background-light dark:bg-background-dark transition-colors">
@@ -134,10 +248,30 @@ function EventDetail() {
           <div className="flex items-center gap-3">
             {event?.organizerID?._id === currentUser.id && (
               <>
+                <button
+                  onClick={handleExportPDF}
+                  className="rounded-full border-2 border-primary-light dark:border-primary-dark px-5 py-3 text-sm font-semibold text-primary-light dark:text-primary-dark hover:bg-primary-light/10 transition flex items-center gap-2"
+                >
+                  <span>📄</span> Export PDF
+                </button>
+                <button
+                  onClick={handleExportCSV}
+                  className="rounded-full border-2 border-secondary-light dark:border-secondary-dark px-5 py-3 text-sm font-semibold text-secondary-light dark:text-secondary-dark hover:bg-secondary-light/10 transition flex items-center gap-2"
+                >
+                  <span>📊</span> Export CSV
+                </button>
+                <Link
+                  to={`/events/${id}/checkin`}
+                  className="rounded-full bg-accent-light dark:bg-accent-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:opacity-90 transition"
+                >
+                  Check-In
+                </Link>
+
                 <Link
                   to={`/events/${id}/edit`}
                   className="rounded-full border border-secondary-light dark:border-secondary-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:bg-surface-light dark:hover:bg-surface-dark transition"
                 >
+
                   Edit
                 </Link>
                 <button
@@ -254,30 +388,43 @@ function EventDetail() {
                           key={invite._id}
                           className="flex items-center justify-between rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3"
                         >
-                          <div className="flex items-center gap-3">
-                            <div>
-                              <p className="text-sm font-medium text-text-light dark:text-text-dark">
-                                {invite.guestID?.name || 'Unknown'}
-                              </p>
-                              <p className="text-xs text-secondary-light dark:text-secondary-dark">
-                                {invite.guestID?.email}
-                              </p>
+                          <div>
+                            <div className="flex items-center gap-3">
+                              <div>
+                                <p className="text-sm font-medium text-text-light dark:text-text-dark">
+                                  {invite.guestID?.name || 'Unknown'}
+                                </p>
+                                <p className="text-xs text-secondary-light dark:text-secondary-dark">
+                                  {invite.guestID?.email}
+                                </p>
+                              </div>
+                              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${INVITE_STATUS_STYLES[invite.status] || INVITE_STATUS_STYLES.Pending}`}>
+                                {invite.status}
+                              </span>
+                              {invite.plusOne && (
+                                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">+1</span>
+                              )}
+                              {invite.invitedBy && (
+                                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">
+                                  Guest of {invite.invitedBy.name}
+                                </span>
+                              )}
                             </div>
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${INVITE_STATUS_STYLES[invite.status] || INVITE_STATUS_STYLES.Pending}`}>
-                              {invite.status}
-                            </span>
-                            {invite.plusOne && (
-                              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">+1</span>
+                            {invite.dietNotes && (
+                              <p className="mt-2 text-xs text-secondary-light dark:text-secondary-dark italic">
+                                Note: {invite.dietNotes}
+                              </p>
                             )}
                           </div>
                           <button
                             onClick={() => handleRemoveInvite(invite._id)}
-                            className="text-xs px-3 py-1 rounded-full bg-red-500 text-white hover:opacity-90 transition"
+                            className="text-xs px-3 py-1 rounded-full bg-red-500 text-white hover:opacity-90 transition flex-shrink-0"
                           >
                             Remove
                           </button>
                         </div>
                       ))}
+
                     </div>
                   )}
                 </div>

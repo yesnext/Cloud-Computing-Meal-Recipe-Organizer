@@ -8,6 +8,8 @@ import authRoutes from "./routes/authRoutes.js";
 import recipeRoutes from "./routes/recipeRoutes.js";
 import eventRoutes from "./routes/eventRoutes.js";
 import inviteRoutes from "./routes/inviteRoutes.js";
+import guestRoutes from "./routes/guestRoutes.js";
+
 
 dotenv.config();
 const app = express();
@@ -20,6 +22,8 @@ app.use("/api/users", userRoutes);
 app.use("/api/recipes", recipeRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/invites", inviteRoutes);
+app.use("/api/guests", guestRoutes);
+
 
 app.get("/", (req, res) => {
   res.send("Backend is Running");
