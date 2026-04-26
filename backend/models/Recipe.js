@@ -13,11 +13,20 @@ const ingredientSchema = new mongoose.Schema(
     },
     unit: {
       type: String,
-      enum: ["Teaspoon", "Tablespoon", "Cup", "Gram", "Kilogram", "Milliliter", "Liter", "Piece"],
+      enum: [
+        "Teaspoon",
+        "Tablespoon",
+        "Cup",
+        "Gram",
+        "Kilogram",
+        "Milliliter",
+        "Liter",
+        "Piece",
+      ],
       required: true,
     },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const recipeSchema = new mongoose.Schema(
@@ -49,8 +58,22 @@ const recipeSchema = new mongoose.Schema(
     },
     cuisine: {
       type: String,
-      enum: ["Italian", "Seafood", "Middle Eastern", "Asian", "American", "Mexican", "Indian", "Mediterranean", "Other"],
+      enum: [
+        "Italian",
+        "Seafood",
+        "Middle Eastern",
+        "Asian",
+        "American",
+        "Mexican",
+        "Indian",
+        "Mediterranean",
+        "Other",
+      ],
       required: true,
+    },
+    instructions: {
+      type: [String],
+      default: [],
     },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -62,7 +85,7 @@ const recipeSchema = new mongoose.Schema(
       default: false,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export default mongoose.model("Recipe", recipeSchema);
