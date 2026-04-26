@@ -104,6 +104,10 @@ export const updateEvent = async (req, res) => {
       return res.status(404).json({ message: "Event not found" });
     }
 
+    if (event.organizerID.toString() !== req.user.id) {
+      return res.status(403).json({ message: "You are not authorized to update this event" });
+    }
+
     // Apply updates
     Object.assign(event, req.body);
     // Recalculate status
@@ -120,11 +124,17 @@ export const updateEvent = async (req, res) => {
 export const deleteEvent = async (req, res) => {
   try {
     const { id } = req.params;
-    const deletedEvent = await Event.findByIdAndDelete(id);
+    const event = await Event.findById(id);
 
-    if (!deletedEvent) {
+    if (!event) {
       return res.status(404).json({ message: "Event not found" });
     }
+
+    if (event.organizerID.toString() !== req.user.id) {
+      return res.status(403).json({ message: "You are not authorized to delete this event" });
+    }
+
+    await Event.findByIdAndDelete(id);
     res.status(200).json({ message: "Event deleted successfully" });
   } catch (err) {
     res.status(500).json({ error: err.message });

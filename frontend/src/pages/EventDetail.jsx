@@ -63,18 +63,22 @@ function EventDetail() {
             <p className="text-secondary-light dark:text-secondary-dark">View the full event information below.</p>
           </div>
           <div className="flex items-center gap-3">
-            <Link
-              to={`/events/${id}/edit`}
-              className="rounded-full border border-secondary-light dark:border-secondary-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:bg-surface-light dark:hover:bg-surface-dark transition"
-            >
-              Edit
-            </Link>
-            <button
-              onClick={handleDelete}
-              className="rounded-full bg-red-500 px-5 py-3 text-sm font-semibold text-white hover:opacity-90 transition"
-            >
-              Delete
-            </button>
+            {event?.organizerID?._id === currentUser.id && (
+              <>
+                <Link
+                  to={`/events/${id}/edit`}
+                  className="rounded-full border border-secondary-light dark:border-secondary-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:bg-surface-light dark:hover:bg-surface-dark transition"
+                >
+                  Edit
+                </Link>
+                <button
+                  onClick={handleDelete}
+                  className="rounded-full bg-red-500 px-5 py-3 text-sm font-semibold text-white hover:opacity-90 transition"
+                >
+                  Delete
+                </button>
+              </>
+            )}
             <Link
               to="/events"
               className="rounded-full bg-primary-light dark:bg-primary-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:opacity-90 transition"
