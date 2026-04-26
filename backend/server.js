@@ -7,6 +7,7 @@ import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import recipeRoutes from "./routes/recipeRoutes.js";
 import eventRoutes from "./routes/eventRoutes.js";
+import inviteRoutes from "./routes/inviteRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -18,6 +19,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/recipes", recipeRoutes);
 app.use("/api/events", eventRoutes);
+app.use("/api/invites", inviteRoutes);
 
 app.get("/", (req, res) => {
   res.send("Backend is Running");
@@ -43,8 +45,9 @@ mongoose
     }
   });
 
+let stripe;
 try {
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
   console.log("Stripe Running");
 } catch (err) {
   console.log("Running without Stripe:");
@@ -56,3 +59,5 @@ try {
     console.error(err.message);
   }
 }
+
+export { stripe };

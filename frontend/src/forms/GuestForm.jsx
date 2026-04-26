@@ -1,147 +1,131 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import Navigation from '../components/Navigation'
 
-const guestStatusOptions = ['Attending', 'Not Attending', 'Pending']
-const yesNoOptions = ['Yes', 'No']
-
-const defaultGuest = {
-  eventID: '',
-  guestID: '',
-  status: guestStatusOptions[2],
-  dietSummary: '',
-  dietNotes: '',
-  plusOne: yesNoOptions[1],
-  invitedBy: '',
-  sentAt: '',
-}
-
-const FormField = ({ label, children }) => (
+const FormField = ({ label, children, error }) => (
   <label className="block text-sm font-medium text-text-light dark:text-text-dark">
     {label}
     <div className="mt-2">{children}</div>
+    {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
   </label>
 )
 
+const inputClass =
+  'w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors text-sm'
+
 function GuestForm() {
-  const [form, setForm] = useState(defaultGuest)
+  const [eventID, setEventID] = useState('')
+  const [guestEmail, setGuestEmail] = useState('')
+  const [events, setEvents] = useState([])
+  const [loadingEvents, setLoadingEvents] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
   const navigate = useNavigate()
+  const token = localStorage.getItem('token')
+  const authHeader = { Authorization: `Bearer ${token}` }
+
+  // Load user's events so they can pick from a dropdown
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const res = await axios.get('http://localhost:5000/api/events', { headers: authHeader })
+        setEvents(res.data)
+      } catch (err) {
+        console.error('Failed to load events:', err)
+      } finally {
+        setLoadingEvents(false)
+      }
+    }
+    fetchEvents()
+  }, [])
+
+  const validate = () => {
+    const errs = {}
+    if (!eventID) errs.eventID = 'Please select an event'
+    if (!guestEmail) errs.guestEmail = 'Guest email is required'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail)) errs.guestEmail = 'Enter a valid email'
+    setFieldErrors(errs)
+    return Object.keys(errs).length === 0
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-
+    setError('')
+    if (!validate()) return
+    setSubmitting(true)
     try {
-      const token = localStorage.getItem('token')
-      const guestData = {
-        eventID: form.eventID,
-        guestID: form.guestID,
-        status: form.status,
-        dietSummary: form.dietSummary ? [form.dietSummary] : [],
-        dietNotes: form.dietNotes,
-        plusOne: form.plusOne === 'Yes',
-      }
-
-      await axios.post('http://localhost:5000/api/guests', guestData, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
-
+      await axios.post(
+        'http://localhost:5000/api/invites',
+        { eventID, guestEmail },
+        { headers: authHeader }
+      )
       navigate('/guests')
     } catch (err) {
-      console.error('Error creating guest invite:', err)
-      // You could add error state here
+      setError(err.response?.data?.message || 'Failed to send invite')
+    } finally {
+      setSubmitting(false)
     }
   }
 
   return (
     <div className="min-h-screen bg-background-light dark:bg-background-dark transition-colors">
       <Navigation />
-      <div className="mx-auto max-w-4xl px-6 py-8">
+      <div className="mx-auto max-w-2xl px-6 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-semibold text-text-light dark:text-text-dark">Add Guest Invite</h1>
-          <p className="mt-2 text-secondary-light dark:text-secondary-dark">Send an invitation to a guest for an event.</p>
+          <h1 className="text-3xl font-semibold text-text-light dark:text-text-dark">Send Invite</h1>
+          <p className="mt-2 text-secondary-light dark:text-secondary-dark">
+            Invite a user to one of your events by their email address.
+          </p>
         </div>
 
+        {error && (
+          <div className="mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-500 text-sm">
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="rounded-[2rem] border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark p-8 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-colors">
-            <div className="grid gap-4 lg:grid-cols-2">
-              <FormField label="Event ID">
-                <input
-                  value={form.eventID}
-                  onChange={(e) => setForm({ ...form, eventID: e.target.value })}
-                  className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
-                />
-              </FormField>
-              <FormField label="Guest ID">
-                <input
-                  value={form.guestID}
-                  onChange={(e) => setForm({ ...form, guestID: e.target.value })}
-                  className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
-                />
-              </FormField>
-            </div>
-            <div className="grid gap-4 lg:grid-cols-2">
-              <FormField label="Status">
+          <div className="rounded-[2rem] border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark p-8 shadow-[0_16px_40px_rgba(15,23,42,0.08)] space-y-5">
+
+            <FormField label="Select Event" error={fieldErrors.eventID}>
+              {loadingEvents ? (
+                <p className="text-sm text-secondary-light dark:text-secondary-dark py-3">Loading events...</p>
+              ) : (
                 <select
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value })}
-                  className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
+                  value={eventID}
+                  onChange={(e) => setEventID(e.target.value)}
+                  className={inputClass}
                 >
-                  {guestStatusOptions.map((option) => (
-                    <option key={option} value={option}>{option}</option>
+                  <option value="">-- Pick an event --</option>
+                  {events.map((ev) => (
+                    <option key={ev._id} value={ev._id}>
+                      {ev.title} — {new Date(ev.dateTime).toLocaleDateString()}
+                    </option>
                   ))}
                 </select>
-              </FormField>
-              <FormField label="Plus one">
-                <select
-                  value={form.plusOne}
-                  onChange={(e) => setForm({ ...form, plusOne: e.target.value })}
-                  className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
-                >
-                  {yesNoOptions.map((option) => (
-                    <option key={option} value={option}>{option}</option>
-                  ))}
-                </select>
-              </FormField>
-            </div>
-            <FormField label="Diet summary">
-              <input
-                value={form.dietSummary}
-                onChange={(e) => setForm({ ...form, dietSummary: e.target.value })}
-                placeholder="Recipes served to this person"
-                className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
-              />
+              )}
             </FormField>
-            <FormField label="Diet notes">
-              <textarea
-                value={form.dietNotes}
-                onChange={(e) => setForm({ ...form, dietNotes: e.target.value })}
-                rows="3"
-                className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
-              />
-            </FormField>
-            <FormField label="Invited by">
+
+            <FormField label="Guest Email" error={fieldErrors.guestEmail}>
               <input
-                value={form.invitedBy}
-                onChange={(e) => setForm({ ...form, invitedBy: e.target.value })}
-                className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
-              />
-            </FormField>
-            <FormField label="Sent at">
-              <input
-                type="datetime-local"
-                value={form.sentAt}
-                onChange={(e) => setForm({ ...form, sentAt: e.target.value })}
-                className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
+                type="email"
+                value={guestEmail}
+                onChange={(e) => setGuestEmail(e.target.value)}
+                placeholder="guest@example.com"
+                className={inputClass}
               />
             </FormField>
           </div>
 
           <div className="flex gap-4">
-            <button type="submit" className="inline-flex rounded-full bg-primary-light dark:bg-primary-dark hover:opacity-90 px-6 py-3 text-sm font-semibold text-text-light dark:text-text-dark transition">
-              Send Invite
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex rounded-full bg-primary-light dark:bg-primary-dark hover:opacity-90 disabled:opacity-50 px-6 py-3 text-sm font-semibold text-text-light dark:text-text-dark transition"
+            >
+              {submitting ? 'Sending...' : 'Send Invite'}
             </button>
             <button
               type="button"
