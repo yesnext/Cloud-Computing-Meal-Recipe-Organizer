@@ -1,10 +1,11 @@
+import cors from "cors";
 import dotenv from "dotenv";
 import express from "express";
 import mongoose from "mongoose";
-import cors from "cors";
 import Stripe from "stripe";
-import recipeRoutes from "./routes/recipeRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
+import recipeRoutes from "./routes/recipeRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -12,8 +13,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.use("/api/recipes", recipeRoutes);
+app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/recipes", recipeRoutes);
 
 app.get("/", (req, res) => {
   res.send("Backend is Running");

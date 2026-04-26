@@ -1,11 +1,12 @@
 import express from "express";
 import * as userController from "../controllers/userController.js";
+import { protect } from "../middleware/auth.js";
 
 const router = express.Router();
 
-router.get("/", userController.getUser);
+router.get("/", protect, userController.getUser);
 router.post("/", userController.createUser);
-router.put("/:id", userController.editUser);
-router.delete("/:id", userController.deleteUser);
+router.put("/", protect, userController.editUser);
+router.delete("/", protect, userController.deleteUser);
 
 export default router;
