@@ -45,8 +45,9 @@ mongoose
     }
   });
 
+let stripe;
 try {
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
   console.log("Stripe Running");
 } catch (err) {
   console.log("Running without Stripe:");
@@ -58,3 +59,5 @@ try {
     console.error(err.message);
   }
 }
+
+export { stripe };
