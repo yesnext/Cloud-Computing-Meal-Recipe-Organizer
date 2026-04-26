@@ -1,37 +1,43 @@
 import { useState, useEffect } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
-import Login from './Login'
-import RecipesList from './RecipesList'
-import RecipeForm from './RecipeForm'
-import EventsList from './EventsList'
-import EventForm from './EventForm'
-import GuestsList from './GuestsList'
-import GuestForm from './GuestForm'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import Login from './pages/Login'
+import SignUp from './pages/SignUp'
+import RecipesList from './pages/RecipesList'
+import RecipeDetail from './pages/RecipeDetail'
+import RecipeForm from './forms/RecipeForm'
+import EventsList from './pages/EventsList'
+import EventForm from './forms/EventForm'
+import GuestsList from './pages/GuestsList'
+import GuestForm from './forms/GuestForm'
 
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(localStorage.getItem('loggedIn') === 'true')
+  const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('token'))
+  const location = useLocation()
 
   useEffect(() => {
     const checkLogin = () => {
-      setIsLoggedIn(localStorage.getItem('loggedIn') === 'true')
+      const isTokenPresent = !!localStorage.getItem('token')
+      setIsLoggedIn((prev) => (prev !== isTokenPresent ? isTokenPresent : prev))
     }
 
-    // Check login status on storage changes
+    checkLogin()
     window.addEventListener('storage', checkLogin)
-
-    // Also check periodically in case localStorage changes in same tab
-    const interval = setInterval(checkLogin, 1000)
 
     return () => {
       window.removeEventListener('storage', checkLogin)
-      clearInterval(interval)
     }
   }, [])
+
+  useEffect(() => {
+    const isTokenPresent = !!localStorage.getItem('token')
+    setIsLoggedIn((prev) => (prev !== isTokenPresent ? isTokenPresent : prev))
+  }, [location.pathname])
 
   if (!isLoggedIn) {
     return (
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<SignUp />} />
         <Route path="*" element={<Navigate to="/login" />} />
       </Routes>
     )
@@ -42,6 +48,7 @@ function App() {
       <Route path="/login" element={<Navigate to="/recipes" />} />
       <Route path="/recipes" element={<RecipesList />} />
       <Route path="/recipes/new" element={<RecipeForm />} />
+      <Route path="/recipes/:id" element={<RecipeDetail />} />
       <Route path="/events" element={<EventsList />} />
       <Route path="/events/new" element={<EventForm />} />
       <Route path="/guests" element={<GuestsList />} />
