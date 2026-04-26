@@ -6,6 +6,7 @@ function Navigation() {
   const navigate = useNavigate()
 
   const navItems = [
+    { path: '/dashboard', label: 'Home' },
     { path: '/recipes', label: 'Recipes' },
     { path: '/events', label: 'Events' },
     { path: '/guests', label: 'Guest Invites' },
@@ -16,7 +17,7 @@ function Navigation() {
   return (
     <nav className="bg-background-light dark:bg-background-dark border-b border-secondary-light dark:border-secondary-dark px-6 py-4 transition-colors">
       <div className="mx-auto max-w-7xl flex items-center justify-between">
-        <Link to="/recipes" className="text-xl font-semibold text-text-light dark:text-text-dark">
+        <Link to="/dashboard" className="text-xl font-semibold text-text-light dark:text-text-dark">
           Meal Planner
         </Link>
         <div className="flex gap-2">
