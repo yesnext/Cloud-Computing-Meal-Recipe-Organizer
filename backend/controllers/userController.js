@@ -47,7 +47,7 @@ export const editUser = async (req, res) => {
       updatedData.password = await bcrypt.hash(updatedData.password, 10);
     }
     const updatedUser = await User.findByIdAndUpdate(userID, updatedData, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
     res.json({

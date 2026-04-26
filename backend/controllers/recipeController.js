@@ -72,7 +72,7 @@ export const editRecipe = async (req, res) => {
     }
 
     const updatedRecipe = await Recipe.findByIdAndUpdate(recipeID, req.body, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
     res.json({ success: true, data: updatedRecipe });
