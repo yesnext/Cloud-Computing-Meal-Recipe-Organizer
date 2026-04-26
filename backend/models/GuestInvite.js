@@ -37,6 +37,10 @@ const guestInviteSchema = new mongoose.Schema(
       ref: "User",
       default: null, // only set if this guest is a +1
     },
+    plusOnePaid: {
+      type: Boolean,
+      default: false,
+    },
     sentAt: {
       type: Date,
       default: Date.now,
