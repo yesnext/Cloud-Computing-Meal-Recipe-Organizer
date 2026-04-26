@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import Navigation from '../components/Navigation'
 
 function EventDetail() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const [event, setEvent] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -15,6 +16,20 @@ function EventDetail() {
     if (typeof organizer === 'object' && organizer.username) return organizer.username
     if (organizer === currentUser.id) return 'You'
     return `User ${organizer}`
+  }
+
+  const handleDelete = async () => {
+    if (!window.confirm('Are you sure you want to delete this event?')) return;
+    try {
+      const token = localStorage.getItem('token')
+      await axios.delete(`http://localhost:5000/api/events/${id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      navigate('/events')
+    } catch (err) {
+      console.error('Error deleting event:', err)
+      alert('Failed to delete event')
+    }
   }
 
   useEffect(() => {
@@ -47,12 +62,26 @@ function EventDetail() {
             <h1 className="text-3xl font-semibold text-text-light dark:text-text-dark">Event Details</h1>
             <p className="text-secondary-light dark:text-secondary-dark">View the full event information below.</p>
           </div>
-          <Link
-            to="/events"
-            className="rounded-full bg-primary-light dark:bg-primary-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:opacity-90 transition"
-          >
-            Back to Events
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              to={`/events/${id}/edit`}
+              className="rounded-full border border-secondary-light dark:border-secondary-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:bg-surface-light dark:hover:bg-surface-dark transition"
+            >
+              Edit
+            </Link>
+            <button
+              onClick={handleDelete}
+              className="rounded-full bg-red-500 px-5 py-3 text-sm font-semibold text-white hover:opacity-90 transition"
+            >
+              Delete
+            </button>
+            <Link
+              to="/events"
+              className="rounded-full bg-primary-light dark:bg-primary-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:opacity-90 transition"
+            >
+              Back to Events
+            </Link>
+          </div>
         </div>
 
         {loading ? (
