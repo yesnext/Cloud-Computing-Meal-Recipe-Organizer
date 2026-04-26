@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import Navigation from '../components/Navigation'
 
@@ -26,9 +26,48 @@ const FormField = ({ label, children }) => (
 )
 
 function RecipeForm() {
+  const { id } = useParams()
+  const isEdit = Boolean(id)
   const [form, setForm] = useState(defaultRecipe)
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(isEdit)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!isEdit) return
+
+    const loadRecipe = async () => {
+      try {
+        const token = localStorage.getItem('token')
+        const response = await axios.get(`http://localhost:5000/api/recipes/${id}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+        const recipe = response.data
+        setForm({
+          title: recipe.title || '',
+          description: recipe.description || '',
+          ingredients: recipe.ingredients?.length ? recipe.ingredients.map((ingredient) => ({
+            name: ingredient.name || '',
+            quantity: ingredient.quantity?.toString() || '',
+            unit: ingredient.unit || 'Teaspoon',
+          })) : [{ name: '', quantity: '', unit: 'Teaspoon' }],
+          prepTime: recipe.prepTime?.toString() || '',
+          cookTime: recipe.cookTime?.toString() || '',
+          servings: recipe.servings?.toString() || '',
+          cuisine: recipe.cuisine || cuisines[0],
+          isPublic: recipe.isPublic ? 'Yes' : 'No',
+        })
+      } catch (err) {
+        setError(err.response?.data?.message || 'Unable to load recipe for editing')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadRecipe()
+  }, [id, isEdit])
 
   const addIngredient = () => {
     setForm({
@@ -72,18 +111,32 @@ function RecipeForm() {
         isPublic: form.isPublic === 'Yes',
       }
 
-      await axios.post('http://localhost:5000/api/recipes', recipeData, {
+      const config = {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-      })
+      }
 
-      navigate('/recipes')
+      if (isEdit) {
+        await axios.put(`http://localhost:5000/api/recipes/${id}`, recipeData, config)
+        navigate(`/recipes/${id}`)
+      } else {
+        await axios.post('http://localhost:5000/api/recipes', recipeData, config)
+        navigate('/recipes')
+      }
     } catch (err) {
       const message = err.response?.data?.message || err.message || 'Could not save recipe.'
       setError(message)
-      console.error('Error creating recipe:', err)
+      console.error('Error saving recipe:', err)
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background-light dark:bg-background-dark flex items-center justify-center transition-colors">
+        <p className="text-secondary-light dark:text-secondary-dark">Loading recipe...</p>
+      </div>
+    )
   }
 
   return (
@@ -91,8 +144,8 @@ function RecipeForm() {
       <Navigation />
       <div className="mx-auto max-w-4xl px-6 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-semibold text-text-light dark:text-text-dark">Add New Recipe</h1>
-          <p className="mt-2 text-secondary-light dark:text-secondary-dark">Fill in the details for your new recipe.</p>
+          <h1 className="text-3xl font-semibold text-text-light dark:text-text-dark">{isEdit ? 'Edit Recipe' : 'Add New Recipe'}</h1>
+          <p className="mt-2 text-secondary-light dark:text-secondary-dark">{isEdit ? 'Update the recipe details and save your changes.' : 'Fill in the details for your new recipe.'}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">

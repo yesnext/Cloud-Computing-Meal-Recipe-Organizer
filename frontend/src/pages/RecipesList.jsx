@@ -7,13 +7,14 @@ function RecipesList() {
   const [recipes, setRecipes] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [creatorNames, setCreatorNames] = useState({})
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}')
 
   const getCreatorLabel = (createdBy) => {
     if (!createdBy) return 'Author unknown'
-    if (typeof createdBy === 'object' && createdBy.name) return createdBy.name
-    if (createdBy === currentUser.id) return 'You'
-    return `User ${createdBy}`
+    const creatorId = typeof createdBy === 'object' ? createdBy._id?.toString() || createdBy.toString() : createdBy.toString()
+    if (creatorId === currentUser.id) return 'You'
+    return creatorNames[creatorId] || `User ${creatorId}`
   }
 
   useEffect(() => {
@@ -25,7 +26,40 @@ function RecipesList() {
             Authorization: `Bearer ${token}`
           }
         })
-        setRecipes(response.data)
+        const fetchedRecipes = response.data
+        setRecipes(fetchedRecipes)
+
+        const creatorIds = [
+          ...new Set(
+            fetchedRecipes
+              .map((recipe) => {
+                const id = typeof recipe.createdBy === 'object' ? recipe.createdBy._id?.toString() || recipe.createdBy.toString() : recipe.createdBy
+                return id
+              })
+              .filter((id) => id && id !== currentUser.id),
+          ),
+        ]
+
+        const creatorNamesMap = {}
+        await Promise.all(
+          creatorIds.map(async (creatorId) => {
+            if (creatorNames[creatorId]) return
+            try {
+              const creatorRes = await axios.get(`http://localhost:5000/api/users/id/${creatorId}`, {
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+              })
+              creatorNamesMap[creatorId] = creatorRes.data?.name || `User ${creatorId}`
+            } catch (err) {
+              creatorNamesMap[creatorId] = `User ${creatorId}`
+            }
+          }),
+        )
+
+        if (Object.keys(creatorNamesMap).length > 0) {
+          setCreatorNames((prev) => ({ ...prev, ...creatorNamesMap }))
+        }
       } catch (err) {
         setError('Failed to load recipes')
         console.error('Error fetching recipes:', err)

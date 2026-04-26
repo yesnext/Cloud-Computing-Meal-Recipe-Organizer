@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import Navigation from '../components/Navigation'
 
@@ -23,9 +23,37 @@ const FormField = ({ label, children }) => (
 )
 
 function EventForm() {
+  const { id } = useParams()
   const [form, setForm] = useState(defaultEvent)
   const [error, setError] = useState('')
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (id) {
+      const fetchEvent = async () => {
+        try {
+          const token = localStorage.getItem('token')
+          const response = await axios.get(`http://localhost:5000/api/events/${id}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          })
+          const event = response.data
+          setForm({
+            title: event.title || '',
+            description: event.description || '',
+            dateTime: event.dateTime ? new Date(event.dateTime).toISOString().slice(0, 16) : '',
+            duration: event.duration || '',
+            capacity: event.capacity || '',
+            recipesIncluded: '', // Skipping complex recipe mapping for now
+            status: event.status || eventStatusOptions[0],
+          })
+        } catch (err) {
+          console.error('Error fetching event for edit:', err)
+          setError('Failed to load event data for editing.')
+        }
+      }
+      fetchEvent()
+    }
+  }, [id])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -42,11 +70,19 @@ function EventForm() {
         status: form.status,
       }
 
-      await axios.post('http://localhost:5000/api/events', eventData, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
+      if (id) {
+        await axios.put(`http://localhost:5000/api/events/${id}`, eventData, {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
+      } else {
+        await axios.post('http://localhost:5000/api/events', eventData, {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
+      }
 
       navigate('/events')
     } catch (err) {
@@ -60,8 +96,8 @@ function EventForm() {
       <Navigation />
       <div className="mx-auto max-w-4xl px-6 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-semibold text-text-light dark:text-text-dark">Add New Event</h1>
-          <p className="mt-2 text-secondary-light dark:text-secondary-dark">Create a new event for your meal planner.</p>
+          <h1 className="text-3xl font-semibold text-text-light dark:text-text-dark">{id ? 'Edit Event' : 'Add New Event'}</h1>
+          <p className="mt-2 text-secondary-light dark:text-secondary-dark">{id ? 'Update your event details below.' : 'Create a new event for your meal planner.'}</p>
         </div>
 
         {error && (
@@ -139,7 +175,7 @@ function EventForm() {
 
           <div className="flex gap-4">
             <button type="submit" className="inline-flex rounded-full bg-primary-light dark:bg-primary-dark hover:opacity-90 px-6 py-3 text-sm font-semibold text-text-light dark:text-text-dark transition">
-              Save Event
+              {id ? 'Update Event' : 'Save Event'}
             </button>
             <button
               type="button"
