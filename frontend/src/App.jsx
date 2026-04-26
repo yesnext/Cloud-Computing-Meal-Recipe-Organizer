@@ -7,6 +7,7 @@ import RecipeDetail from './pages/RecipeDetail'
 import RecipeForm from './forms/RecipeForm'
 import EventsList from './pages/EventsList'
 import EventForm from './forms/EventForm'
+import EventDetail from './pages/EventDetail'
 import GuestsList from './pages/GuestsList'
 import GuestForm from './forms/GuestForm'
 
@@ -51,6 +52,8 @@ function App() {
       <Route path="/recipes/:id" element={<RecipeDetail />} />
       <Route path="/events" element={<EventsList />} />
       <Route path="/events/new" element={<EventForm />} />
+      <Route path="/events/:id/edit" element={<EventForm />} />
+      <Route path="/events/:id" element={<EventDetail />} />
       <Route path="/guests" element={<GuestsList />} />
       <Route path="/guests/new" element={<GuestForm />} />
       <Route path="/" element={<Navigate to="/recipes" />} />
