@@ -1,174 +1,189 @@
 import GuestInvite from "../models/GuestInvite.js";
 import Event from "../models/Event.js";
+import User from "../models/User.js";
 
-// Send an invite (organizer only)
-export const sendInvite = async (req, res) => {
+import { stripe } from "../server.js";
+
+export const createInvite = async (req, res) => {
   try {
+    const { eventID, guestEmail } = req.body;
     const organizerID = req.user.id;
-    const { eventID } = req.params;
-    const { guestID, dietNotes, plusOne, invitedBy } = req.body;
 
-    // Make sure the event exists and belongs to this organizer
+    // Check if event exists and belongs to organizer
     const event = await Event.findById(eventID);
     if (!event) {
       return res.status(404).json({ message: "Event not found" });
     }
     if (event.organizerID.toString() !== organizerID) {
-      return res.status(403).json({ message: "Only the organizer can send invites" });
+      return res.status(403).json({ message: "Only organizers can send invites" });
     }
 
-    const invite = new GuestInvite({
+    // Find guest by email
+    const guest = await User.findOne({ email: guestEmail });
+    if (!guest) {
+      return res.status(404).json({ message: "Guest user not found" });
+    }
+
+    // Create invite
+    const invite = await GuestInvite.create({
       eventID,
-      guestID,
-      dietNotes,
-      plusOne: plusOne ?? false,
-      invitedBy: plusOne ? invitedBy : null,
-      sentAt: new Date(),
+      guestID: guest._id,
     });
 
-    const savedInvite = await invite.save();
-    res.status(201).json(savedInvite);
+    res.status(201).json({ success: true, data: invite });
   } catch (err) {
-    // Duplicate invite (unique index violation)
     if (err.code === 11000) {
-      return res.status(409).json({ message: "This guest has already been invited to this event" });
+      return res.status(400).json({ message: "User already invited to this event" });
     }
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ message: err.message });
   }
 };
 
-// Get all invites for an event (organizer only)
-export const getInvitesByEvent = async (req, res) => {
+export const getEventInvites = async (req, res) => {
   try {
-    const organizerID = req.user.id;
     const { eventID } = req.params;
-
-    const event = await Event.findById(eventID);
-    if (!event) {
-      return res.status(404).json({ message: "Event not found" });
-    }
-    if (event.organizerID.toString() !== organizerID) {
-      return res.status(403).json({ message: "Only the organizer can view all invites" });
-    }
-
     const invites = await GuestInvite.find({ eventID })
       .populate("guestID", "name email")
-      .populate("dietSummary", "title")
-      .populate("invitedBy", "name email");
-
-    res.status(200).json(invites);
+      .populate("dietSummary");
+    res.json(invites);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ message: err.message });
   }
 };
 
-// Get the logged-in user's own invite for an event
-export const getMyInvite = async (req, res) => {
+export const getUserInvites = async (req, res) => {
   try {
-    const guestID = req.user.id;
-    const { eventID } = req.params;
+    const userID = req.user.id;
+    const invites = await GuestInvite.find({ guestID: userID })
+      .populate("eventID")
+      .populate("dietSummary");
+    res.json(invites);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
 
-    const invite = await GuestInvite.findOne({ eventID, guestID })
-      .populate("eventID", "title dateTime")
-      .populate("dietSummary", "title");
+export const updateInviteStatus = async (req, res) => {
+  try {
+    const { inviteID } = req.params;
+    const { status, dietSummary, dietNotes, plusOne } = req.body;
+    const userID = req.user.id;
 
+    const invite = await GuestInvite.findById(inviteID);
     if (!invite) {
       return res.status(404).json({ message: "Invite not found" });
     }
 
-    res.status(200).json(invite);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-// Get all invites for the logged-in user (across all events)
-export const getMyInvites = async (req, res) => {
-  try {
-    const guestID = req.user.id;
-
-    const invites = await GuestInvite.find({ guestID })
-      .populate("eventID", "title dateTime status")
-      .populate("dietSummary", "title");
-
-    res.status(200).json(invites);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-// Respond to an invite (guest only — Attending / Not Attending)
-export const respondToInvite = async (req, res) => {
-  try {
-    const guestID = req.user.id;
-    const { id } = req.params;
-    const { status } = req.body;
-
-    const allowedStatuses = ["Attending", "Not Attending"];
-    if (!allowedStatuses.includes(status)) {
-      return res.status(400).json({ message: `Status must be one of: ${allowedStatuses.join(", ")}` });
+    if (invite.guestID.toString() !== userID) {
+      return res.status(403).json({ message: "Not authorized to update this invite" });
     }
 
-    const invite = await GuestInvite.findById(id);
-    if (!invite) {
-      return res.status(404).json({ message: "Invite not found" });
-    }
-    if (invite.guestID.toString() !== guestID) {
-      return res.status(403).json({ message: "You can only respond to your own invites" });
-    }
-
-    invite.status = status;
-    const updatedInvite = await invite.save();
-    res.status(200).json(updatedInvite);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-// Update invite details (organizer only — diet notes, diet summary, plus one)
-export const updateInvite = async (req, res) => {
-  try {
-    const organizerID = req.user.id;
-    const { id } = req.params;
-
-    const invite = await GuestInvite.findById(id).populate("eventID");
-    if (!invite) {
-      return res.status(404).json({ message: "Invite not found" });
-    }
-    if (invite.eventID.organizerID.toString() !== organizerID) {
-      return res.status(403).json({ message: "Only the organizer can update invite details" });
-    }
-
-    const { dietNotes, dietSummary, plusOne, invitedBy } = req.body;
+    if (status) invite.status = status;
+    if (dietSummary) invite.dietSummary = dietSummary;
     if (dietNotes !== undefined) invite.dietNotes = dietNotes;
-    if (dietSummary !== undefined) invite.dietSummary = dietSummary;
-    if (plusOne !== undefined) invite.plusOne = plusOne;
-    if (invitedBy !== undefined) invite.invitedBy = invitedBy;
+    // Don't allow setting plusOne directly here, it requires checkout
 
-    const updatedInvite = await invite.save();
-    res.status(200).json(updatedInvite);
+    await invite.save();
+    res.json({ success: true, data: invite });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ message: err.message });
   }
 };
 
-// Cancel / delete an invite (organizer only)
+export const createCheckoutSession = async (req, res) => {
+  try {
+    const { inviteID } = req.params;
+    const userID = req.user.id;
+
+    const invite = await GuestInvite.findById(inviteID).populate("eventID");
+    if (!invite) {
+      return res.status(404).json({ message: "Invite not found" });
+    }
+
+    if (invite.guestID.toString() !== userID) {
+      return res.status(403).json({ message: "Not authorized for this invite" });
+    }
+
+    if (!stripe) {
+      return res.status(500).json({ message: "Stripe is not configured" });
+    }
+
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      line_items: [
+        {
+          price_data: {
+            currency: "aed",
+            product_data: {
+              name: `+1 Guest Ticket: ${invite.eventID.title}`,
+            },
+            unit_amount: 500, // 5 AED in fils
+          },
+          quantity: 1,
+        },
+      ],
+      mode: "payment",
+      success_url: `http://localhost:5173/checkout/success?session_id={CHECKOUT_SESSION_ID}&invite_id=${inviteID}`,
+      cancel_url: `http://localhost:5173/guests`,
+      metadata: {
+        inviteID: inviteID.toString(),
+      },
+    });
+
+    res.json({ url: session.url });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+export const handlePaymentSuccess = async (req, res) => {
+  try {
+    const { session_id, invite_id } = req.query;
+    
+    if (!stripe) {
+      return res.status(500).json({ message: "Stripe is not configured" });
+    }
+
+    const session = await stripe.checkout.sessions.retrieve(session_id);
+
+    if (session.payment_status === "paid") {
+      const invite = await GuestInvite.findById(invite_id);
+      if (invite) {
+        invite.plusOne = true;
+        invite.plusOnePaid = true;
+        invite.status = "Attending";
+        await invite.save();
+        return res.json({ success: true, message: "Payment verified and invite updated" });
+      }
+    }
+    
+    res.status(400).json({ success: false, message: "Payment not successful or invite not found" });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
 export const deleteInvite = async (req, res) => {
   try {
-    const organizerID = req.user.id;
-    const { id } = req.params;
+    const { inviteID } = req.params;
+    const userID = req.user.id;
 
-    const invite = await GuestInvite.findById(id).populate("eventID");
+    const invite = await GuestInvite.findById(inviteID).populate("eventID");
     if (!invite) {
       return res.status(404).json({ message: "Invite not found" });
     }
-    if (invite.eventID.organizerID.toString() !== organizerID) {
-      return res.status(403).json({ message: "Only the organizer can cancel invites" });
+
+    // Only organizer or guest can delete/cancel invite
+    if (
+      invite.eventID.organizerID.toString() !== userID &&
+      invite.guestID.toString() !== userID
+    ) {
+      return res.status(403).json({ message: "Not authorized to delete this invite" });
     }
 
-    await GuestInvite.findByIdAndDelete(id);
-    res.status(200).json({ message: "Invite cancelled successfully" });
+    await GuestInvite.findByIdAndDelete(inviteID);
+    res.json({ success: true, message: "Invite deleted" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ message: err.message });
   }
 };

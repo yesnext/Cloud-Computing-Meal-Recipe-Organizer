@@ -3,6 +3,12 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import Navigation from '../components/Navigation'
 
+const INVITE_STATUS_STYLES = {
+  Attending: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
+  'Not Attending': 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+  Pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300',
+}
+
 function EventDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -11,11 +17,58 @@ function EventDetail() {
   const [error, setError] = useState('')
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}')
 
+  const [invites, setInvites] = useState([])
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteError, setInviteError] = useState('')
+  const [inviteSuccess, setInviteSuccess] = useState('')
+  const [sendingInvite, setSendingInvite] = useState(false)
+
+  const token = localStorage.getItem('token')
+  const authHeader = { Authorization: `Bearer ${token}` }
+
+  const fetchInvites = async () => {
+    try {
+      const res = await axios.get(`http://localhost:5000/api/invites/event/${id}`, { headers: authHeader })
+      setInvites(res.data)
+    } catch (err) {
+      console.error('Failed to load invites:', err)
+    }
+  }
+
+  const handleSendInvite = async (e) => {
+    e.preventDefault()
+    setInviteError('')
+    setInviteSuccess('')
+    if (!inviteEmail) { setInviteError('Email is required'); return }
+    setSendingInvite(true)
+    try {
+      await axios.post('http://localhost:5000/api/invites', { eventID: id, guestEmail: inviteEmail }, { headers: authHeader })
+      setInviteSuccess(`Invite sent to ${inviteEmail}`)
+      setInviteEmail('')
+      fetchInvites()
+    } catch (err) {
+      setInviteError(err.response?.data?.message || 'Failed to send invite')
+    } finally {
+      setSendingInvite(false)
+    }
+  }
+
+  const handleRemoveInvite = async (inviteId) => {
+    if (!window.confirm('Remove this invite?')) return
+    try {
+      await axios.delete(`http://localhost:5000/api/invites/${inviteId}`, { headers: authHeader })
+      fetchInvites()
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to remove invite')
+    }
+  }
+
   const getOrganizerLabel = (organizer) => {
     if (!organizer) return 'Organizer unknown'
-    if (typeof organizer === 'object' && organizer.username) return organizer.username
+    if (typeof organizer === 'object' && organizer._id === currentUser.id) return 'You'
+    if (typeof organizer === 'object' && organizer.name) return organizer.name
     if (organizer === currentUser.id) return 'You'
-    return `User ${organizer}`
+    return 'Unknown organizer'
   }
 
   const handleDelete = async () => {
@@ -51,6 +104,7 @@ function EventDetail() {
     }
 
     fetchEvent()
+    fetchInvites()
   }, [id])
 
   return (
@@ -148,6 +202,72 @@ function EventDetail() {
                   )}
                 </div>
               </div>
+
+              {/* Invite Management — visible to organizer only */}
+              {event?.organizerID?._id === currentUser.id && (
+                <div className="rounded-3xl bg-surface-light dark:bg-surface-dark p-6 space-y-4">
+                  <h3 className="text-2xl font-semibold text-text-light dark:text-text-dark">Guest Invites</h3>
+
+                  {/* Send Invite Form */}
+                  <form onSubmit={handleSendInvite} className="flex gap-3">
+                    <input
+                      type="email"
+                      value={inviteEmail}
+                      onChange={(e) => setInviteEmail(e.target.value)}
+                      placeholder="guest@example.com"
+                      className="flex-1 rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-2 text-sm text-text-light dark:text-text-dark focus:outline-none focus:border-primary-light dark:focus:border-primary-dark transition-colors"
+                    />
+                    <button
+                      type="submit"
+                      disabled={sendingInvite}
+                      className="px-5 py-2 rounded-full bg-primary-light dark:bg-primary-dark text-sm font-semibold text-text-light dark:text-text-dark hover:opacity-90 disabled:opacity-50 transition flex-shrink-0"
+                    >
+                      {sendingInvite ? 'Sending...' : 'Send Invite'}
+                    </button>
+                  </form>
+
+                  {inviteError && <p className="text-sm text-red-500">{inviteError}</p>}
+                  {inviteSuccess && <p className="text-sm text-green-500">{inviteSuccess}</p>}
+
+                  {/* Invite List */}
+                  {invites.length === 0 ? (
+                    <p className="text-secondary-light dark:text-secondary-dark text-sm">No invites sent yet.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {invites.map((invite) => (
+                        <div
+                          key={invite._id}
+                          className="flex items-center justify-between rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div>
+                              <p className="text-sm font-medium text-text-light dark:text-text-dark">
+                                {invite.guestID?.name || 'Unknown'}
+                              </p>
+                              <p className="text-xs text-secondary-light dark:text-secondary-dark">
+                                {invite.guestID?.email}
+                              </p>
+                            </div>
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${INVITE_STATUS_STYLES[invite.status] || INVITE_STATUS_STYLES.Pending}`}>
+                              {invite.status}
+                            </span>
+                            {invite.plusOne && (
+                              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">+1</span>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => handleRemoveInvite(invite._id)}
+                            className="text-xs px-3 py-1 rounded-full bg-red-500 text-white hover:opacity-90 transition"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
             </div>
           </div>
         ) : null}

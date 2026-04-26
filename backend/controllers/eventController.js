@@ -51,7 +51,7 @@ export const createEvent = async (req, res) => {
 export const getAllEvents = async (req, res) => {
   try {
     const events = await Event.find()
-      .populate("organizerID", "username email")
+      .populate("organizerID", "name email")
       .populate("recipesIncluded", "title description");
 
     // Dynamically update status for events whose time has passed
@@ -75,7 +75,7 @@ export const getEvent = async (req, res) => {
   try {
     const { id } = req.params;
     const event = await Event.findById(id)
-      .populate("organizerID", "username email")
+      .populate("organizerID", "name email")
       .populate("recipesIncluded", "title description");
 
     if (!event) {

@@ -11,6 +11,7 @@ import EventForm from './forms/EventForm'
 import EventDetail from './pages/EventDetail'
 import GuestsList from './pages/GuestsList'
 import GuestForm from './forms/GuestForm'
+import PaymentSuccess from './pages/PaymentSuccess'
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('token'))
@@ -59,6 +60,7 @@ function App() {
       <Route path="/events/:id" element={<EventDetail />} />
       <Route path="/guests" element={<GuestsList />} />
       <Route path="/guests/new" element={<GuestForm />} />
+      <Route path="/checkout/success" element={<PaymentSuccess />} />
       <Route path="/" element={<Navigate to="/dashboard" />} />
     </Routes>
   )
