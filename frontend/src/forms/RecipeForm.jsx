@@ -11,11 +11,12 @@ const defaultRecipe = {
   title: '',
   description: '',
   ingredients: [{ name: '', quantity: '', unit: 'Teaspoon' }],
+  instructions: [''],
   prepTime: '',
   cookTime: '',
   servings: '',
   cuisine: cuisines[0],
-  isPublic: yesNoOptions[0],
+  isPublic: 'Yes',
 }
 
 const FormField = ({ label, children }) => (
@@ -58,6 +59,7 @@ function RecipeForm() {
           servings: recipe.servings?.toString() || '',
           cuisine: recipe.cuisine || cuisines[0],
           isPublic: recipe.isPublic ? 'Yes' : 'No',
+          instructions: recipe.instructions?.length ? recipe.instructions : [''],
         })
       } catch (err) {
         setError(err.response?.data?.message || 'Unable to load recipe for editing')
@@ -90,6 +92,27 @@ function RecipeForm() {
     setForm({ ...form, ingredients: updatedIngredients })
   }
 
+  const addInstruction = () => {
+    setForm({
+      ...form,
+      instructions: [...form.instructions, '']
+    })
+  }
+
+  const removeInstruction = (index) => {
+    setForm({
+      ...form,
+      instructions: form.instructions.filter((_, i) => i !== index)
+    })
+  }
+
+  const updateInstruction = (index, value) => {
+    const updatedInstructions = form.instructions.map((ins, i) =>
+      i === index ? value : ins
+    )
+    setForm({ ...form, instructions: updatedInstructions })
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -108,6 +131,7 @@ function RecipeForm() {
         cookTime: parseInt(form.cookTime),
         servings: parseInt(form.servings),
         cuisine: form.cuisine,
+        instructions: form.instructions.filter(step => step.trim() !== ''),
         isPublic: form.isPublic === 'Yes',
       }
 
@@ -266,18 +290,71 @@ function RecipeForm() {
               </FormField>
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
-              <FormField label="Public">
-                <select
-                  value={form.isPublic}
-                  onChange={(e) => setForm({ ...form, isPublic: e.target.value })}
-                  className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
-                >
-                  {yesNoOptions.map((option) => (
-                    <option key={option} value={option}>{option}</option>
-                  ))}
-                </select>
+              <FormField label="Visibility">
+                <div className="flex gap-6 mt-1">
+                  <label className="flex items-center gap-2 cursor-pointer group">
+                    <input
+                      type="radio"
+                      name="isPublic"
+                      value="Yes"
+                      checked={form.isPublic === 'Yes'}
+                      onChange={(e) => setForm({ ...form, isPublic: e.target.value })}
+                      className="w-5 h-5 border-2 border-secondary-light dark:border-secondary-dark text-primary-light dark:text-primary-dark focus:ring-primary-light dark:focus:ring-primary-dark transition-colors"
+                    />
+                    <span className="text-text-light dark:text-text-dark group-hover:opacity-80 transition-opacity">Public</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer group">
+                    <input
+                      type="radio"
+                      name="isPublic"
+                      value="No"
+                      checked={form.isPublic === 'No'}
+                      onChange={(e) => setForm({ ...form, isPublic: e.target.value })}
+                      className="w-5 h-5 border-2 border-secondary-light dark:border-secondary-dark text-primary-light dark:text-text-dark focus:ring-primary-light dark:focus:ring-primary-dark transition-colors"
+                    />
+                    <span className="text-text-light dark:text-text-dark group-hover:opacity-80 transition-opacity">Private</span>
+                  </label>
+                </div>
               </FormField>
             </div>
+            
+            <FormField label="Instructions">
+              <div className="space-y-3">
+                {form.instructions.map((step, index) => (
+                  <div key={index} className="flex gap-3 items-start">
+                    <div className="flex-none pt-3 text-sm font-medium text-secondary-light dark:text-secondary-dark w-6">
+                      {index + 1}.
+                    </div>
+                    <div className="flex-1">
+                      <textarea
+                        value={step}
+                        onChange={(e) => updateInstruction(index, e.target.value)}
+                        className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
+                        placeholder={`Step ${index + 1}`}
+                        rows="2"
+                        required
+                      />
+                    </div>
+                    {form.instructions.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeInstruction(index)}
+                        className="px-3 py-3 text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 transition-colors"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={addInstruction}
+                  className="px-4 py-2 text-primary-light dark:text-primary-dark hover:opacity-80 text-sm font-medium transition-colors"
+                >
+                  + Add Step
+                </button>
+              </div>
+            </FormField>
           </div>
 
           <div className="flex gap-4">
