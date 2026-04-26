@@ -48,7 +48,7 @@ export const createRecipe = async (req, res) => {
     const recipe = await Recipe.create({
       title,
       description,
-      ingredients, //TODO Add Ingredient Support
+      ingredients,
       prepTime,
       cookTime,
       servings,
