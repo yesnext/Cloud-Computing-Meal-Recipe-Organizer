@@ -187,3 +187,22 @@ export const deleteInvite = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
+
+export const getOrganizerGuests = async (req, res) => {
+  try {
+    const organizerID = req.user.id;
+    // Get all events owned by this organizer
+    const events = await Event.find({ organizerID });
+    const eventIDs = events.map((event) => event._id);
+
+    // Get all invites for those events
+    const invites = await GuestInvite.find({ eventID: { $in: eventIDs } })
+      .populate("guestID", "name email")
+      .populate("eventID", "title dateTime");
+
+    res.json(invites);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
