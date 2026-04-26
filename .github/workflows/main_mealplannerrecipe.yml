@@ -61,5 +61,5 @@ jobs:
         with:
           app-name: 'MealPlannerRecipe'
           slot-name: 'Production'
-          package: .
+          package: ./backend
           
