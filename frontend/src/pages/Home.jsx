@@ -136,8 +136,9 @@ function Home() {
                     </p>
                   </div>
                   <div className="rounded-3xl bg-secondary-light/80 dark:bg-secondary-dark/80 p-4 text-center">
-                    <p className="text-sm text-secondary-dark dark:text-secondary-light">Avg. Event Capacity</p>
+                    <p className="text-sm text-text-light/70 dark:text-text-dark/70">Avg. Event Capacity</p>
                     <p className="mt-2 text-2xl font-semibold text-text-light dark:text-text-dark">
+
                       {totalEvents ? Math.round(totalCapacity / totalEvents) : 0}
                     </p>
                   </div>
@@ -145,10 +146,11 @@ function Home() {
                 <div className="mt-6 grid gap-3 sm:grid-cols-3">
                   {Object.entries(eventStatusCounts).map(([status, count]) => (
                     <div key={status} className="rounded-3xl bg-secondary-light/80 dark:bg-secondary-dark/80 p-3 text-center">
-                      <p className="text-xs uppercase tracking-[0.2em] text-secondary-dark dark:text-secondary-light">{status}</p>
+                      <p className="text-xs uppercase tracking-[0.2em] text-text-light/70 dark:text-text-dark/70">{status}</p>
                       <p className="mt-2 text-xl font-semibold text-text-light dark:text-text-dark">{count}</p>
                     </div>
                   ))}
+
                 </div>
               </div>
 
@@ -156,16 +158,18 @@ function Home() {
                 <h2 className="text-xl font-semibold text-text-light dark:text-text-dark mb-4">Dietary Summary</h2>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="rounded-3xl bg-secondary-light/80 dark:bg-secondary-dark/80 p-4">
-                    <p className="text-sm text-secondary-dark dark:text-secondary-light">Guests with Diet Notes</p>
+                    <p className="text-sm text-text-light/70 dark:text-text-dark/70">Guests with Diet Notes</p>
                     <p className="mt-2 text-3xl font-semibold text-text-light dark:text-text-dark">{dietNotesCount}</p>
                   </div>
                   <div className="rounded-3xl bg-secondary-light/80 dark:bg-secondary-dark/80 p-4">
-                    <p className="text-sm text-secondary-dark dark:text-secondary-light">Plus Ones Invited</p>
+                    <p className="text-sm text-text-light/70 dark:text-text-dark/70">Plus Ones Invited</p>
                     <p className="mt-2 text-3xl font-semibold text-text-light dark:text-text-dark">{plusOneCount}</p>
                   </div>
                 </div>
+
                 <div className="mt-6">
-                  <p className="text-sm text-secondary-light dark:text-secondary-dark uppercase tracking-[0.2em]">Top Cuisines</p>
+                  <p className="text-sm text-text-light/60 dark:text-text-dark/60 uppercase tracking-[0.2em]">Top Cuisines</p>
+
                   <div className="mt-4 space-y-3">
                     {Object.entries(cuisineBreakdown)
                       .sort((a, b) => b[1] - a[1])
