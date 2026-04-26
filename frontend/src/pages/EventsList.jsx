@@ -58,23 +58,27 @@ function EventsList() {
             </div>
           ) : (
             events.map((event) => (
-              <div key={event._id} className="rounded-[2rem] border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark p-6 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-colors">
-                <h2 className="text-xl font-semibold text-text-light dark:text-text-dark mb-2">{event.title}</h2>
-                <p className="text-secondary-light dark:text-secondary-dark mb-4">{event.description}</p>
-                <div className="flex flex-wrap gap-2 text-xs text-secondary-light dark:text-secondary-dark">
-                  <span>{new Date(event.dateTime).toLocaleDateString()}</span>
-                  <span>{event.duration} min</span>
-                  <span>{event.capacity} guests</span>
-                  <span className={`px-2 py-1 rounded-full ${
-                    event.status === 'Upcoming' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
-                    event.status === 'Active' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' :
-                    event.status === 'Ended' ? 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200' :
-                    'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
-                  }`}>
-                    {event.status}
-                  </span>
+              <Link to={`/events/${event._id}`} key={event._id} className="block group">
+                <div className="rounded-[2rem] border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark p-6 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-all group-hover:-translate-y-1 group-hover:shadow-[0_20px_50px_rgba(15,23,42,0.12)]">
+                  <h2 className="text-xl font-semibold text-text-light dark:text-text-dark mb-2 group-hover:text-primary-light dark:group-hover:text-primary-dark transition-colors">{event.title}</h2>
+                  <p className="text-secondary-light dark:text-secondary-dark mb-4">{event.description}</p>
+                  <div className="flex flex-wrap gap-2 text-xs text-secondary-light dark:text-secondary-dark items-center">
+                    <span>{new Date(event.dateTime).toLocaleDateString()}</span>
+                    <span>•</span>
+                    <span>{event.duration} min</span>
+                    <span>•</span>
+                    <span>{event.capacity} guests</span>
+                    <span className={`ml-auto px-2 py-1 rounded-full ${
+                      event.status === 'Upcoming' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                      event.status === 'Active' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' :
+                      event.status === 'Ended' ? 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200' :
+                      'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                    }`}>
+                      {event.status}
+                    </span>
+                  </div>
                 </div>
-              </div>
+              </Link>
             ))
           )}
         </div>
