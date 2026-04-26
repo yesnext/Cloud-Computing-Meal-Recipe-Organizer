@@ -21,6 +21,16 @@ export const getUserByID = async (req, res) => {
   }
 };
 
+export const getUserByEmail = async (req, res) => {
+  try {
+    const { email } = req.body;
+    const user = await User.findOne({ email }).select("-password");
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
 export const createUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
