@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api'
+;
 import Navigation from '../components/Navigation';
 
 function PaymentSuccess() {
@@ -25,10 +26,8 @@ function PaymentSuccess() {
       }
 
       try {
-        const token = localStorage.getItem('token');
-        await axios.get(`http://localhost:5000/api/invites/checkout/success?session_id=${sessionId}&invite_id=${inviteId}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        await api.get(`/invites/checkout/success?session_id=${sessionId}&invite_id=${inviteId}`);
+
         
         setStatus('Payment successful! Your +1 has been added. Redirecting...');
         setTimeout(() => navigate('/guests'), 3000);

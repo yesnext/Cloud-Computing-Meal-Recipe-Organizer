@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import axios from 'axios'
+import api from '../api'
+
 import Navigation from '../components/Navigation'
 
 const STATUS_STYLES = {
@@ -20,15 +21,15 @@ function GuestsList() {
   const [plusOneEmail, setPlusOneEmail] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const token = localStorage.getItem('token')
-  const authHeader = { Authorization: `Bearer ${token}` }
+
 
   const fetchInvites = async () => {
     setLoading(true)
     setError('')
     try {
-      const res = await axios.get('http://localhost:5000/api/invites/user', { headers: authHeader })
+      const res = await api.get('/invites/user')
       setMyInvites(res.data)
+
     } catch (err) {
       setError('Failed to load invites')
       console.error(err)
@@ -63,18 +64,19 @@ function GuestsList() {
           return;
         }
         // Redirect to Stripe checkout for +1
-        const res = await axios.post(`http://localhost:5000/api/invites/${inviteId}/checkout`, { plusOneEmail }, { headers: authHeader })
+        const res = await api.post(`/invites/${inviteId}/checkout`, { plusOneEmail })
         if (res.data.url) {
           window.location.href = res.data.url;
           return;
         }
+
       } else {
         // Normal RSVP update
-        await axios.put(
-          `http://localhost:5000/api/invites/${inviteId}`,
-          { status: respondStatus, dietNotes: respondNotes }, // plusOne is omitted as it requires payment
-          { headers: authHeader }
+        await api.put(
+          `/invites/${inviteId}`,
+          { status: respondStatus, dietNotes: respondNotes } // plusOne is omitted as it requires payment
         )
+
         closeRespond()
         fetchInvites()
       }
@@ -88,8 +90,9 @@ function GuestsList() {
   const handleDelete = async (inviteId) => {
     if (!window.confirm('Remove this invite?')) return
     try {
-      await axios.delete(`http://localhost:5000/api/invites/${inviteId}`, { headers: authHeader })
+      await api.delete(`/invites/${inviteId}`)
       fetchInvites()
+
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to delete invite')
     }

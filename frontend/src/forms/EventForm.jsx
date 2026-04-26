@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import axios from 'axios'
+import api from '../api'
+
 import Navigation from '../components/Navigation'
 
 const eventStatusOptions = ['Upcoming', 'Active', 'Ended', 'Cancelled']
@@ -34,16 +35,14 @@ function EventForm() {
     const fetchData = async () => {
       setLoading(true)
       try {
-        const token = localStorage.getItem('token')
-        const config = { headers: { Authorization: `Bearer ${token}` } }
-        
         // Fetch all recipes and filter for public ones
-        const recipesRes = await axios.get('http://localhost:5000/api/recipes', config)
+        const recipesRes = await api.get('/recipes')
         setAllRecipes(recipesRes.data.filter(r => r.isPublic))
 
         if (id) {
-          const eventRes = await axios.get(`http://localhost:5000/api/events/${id}`, config)
+          const eventRes = await api.get(`/events/${id}`)
           const event = eventRes.data
+
           setForm({
             title: event.title || '',
             description: event.description || '',
@@ -90,18 +89,11 @@ function EventForm() {
       }
 
       if (id) {
-        await axios.put(`http://localhost:5000/api/events/${id}`, eventData, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        })
+        await api.put(`/events/${id}`, eventData)
       } else {
-        await axios.post('http://localhost:5000/api/events', eventData, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        })
+        await api.post('/events', eventData)
       }
+
 
       navigate('/events')
     } catch (err) {

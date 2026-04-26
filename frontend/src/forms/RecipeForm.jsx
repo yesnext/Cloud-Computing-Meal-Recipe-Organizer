@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import axios from 'axios'
+import api from '../api'
+
 import Navigation from '../components/Navigation'
 
 const units = ['Teaspoon', 'Tablespoon', 'Cup', 'Gram', 'Kilogram', 'Milliliter', 'Liter', 'Piece']
@@ -40,12 +41,8 @@ function RecipeForm() {
 
     const loadRecipe = async () => {
       try {
-        const token = localStorage.getItem('token')
-        const response = await axios.get(`http://localhost:5000/api/recipes/${id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
+        const response = await api.get(`/recipes/${id}`)
+
         const recipe = response.data
         setForm({
           title: recipe.title || '',
@@ -138,19 +135,14 @@ function RecipeForm() {
       }
 
 
-      const config = {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-
       if (isEdit) {
-        await axios.put(`http://localhost:5000/api/recipes/${id}`, recipeData, config)
+        await api.put(`/recipes/${id}`, recipeData)
         navigate(`/recipes/${id}`)
       } else {
-        await axios.post('http://localhost:5000/api/recipes', recipeData, config)
+        await api.post('/recipes', recipeData)
         navigate('/recipes')
       }
+
     } catch (err) {
       const message = err.response?.data?.message || err.message || 'Could not save recipe.'
       setError(message)

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import api from '../api'
+
 import Navigation from '../components/Navigation'
 
 function RecipeDetail() {
@@ -22,12 +23,8 @@ function RecipeDetail() {
   useEffect(() => {
     const fetchRecipe = async () => {
       try {
-        const token = localStorage.getItem('token')
-        const response = await axios.get(`http://localhost:5000/api/recipes/${id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
+        const response = await api.get(`/recipes/${id}`)
+
         const fetchedRecipe = response.data
         setRecipe(fetchedRecipe)
 
@@ -38,11 +35,8 @@ function RecipeDetail() {
           setCreatorName('You')
         } else {
           try {
-            const creatorRes = await axios.get(`http://localhost:5000/api/users/id/${creatorId}`, {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            })
+            const creatorRes = await api.get(`/users/id/${creatorId}`)
+
             setCreatorName(creatorRes.data?.name || `User ${creatorId}`)
           } catch (err) {
             setCreatorName(`User ${creatorId}`)
@@ -85,13 +79,9 @@ function RecipeDetail() {
                       onClick={async () => {
                         if (!window.confirm('Delete this recipe?')) return
                         try {
-                          const token = localStorage.getItem('token')
-                          await axios.delete(`http://localhost:5000/api/recipes/${id}`, {
-                            headers: {
-                              Authorization: `Bearer ${token}`,
-                            },
-                          })
+                          await api.delete(`/recipes/${id}`)
                           navigate('/recipes')
+
                         } catch (err) {
                           setError(err.response?.data?.message || 'Could not delete recipe')
                         }

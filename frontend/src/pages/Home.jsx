@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import axios from 'axios'
+import api from '../api'
+
 import Navigation from '../components/Navigation'
 
 function Home() {
@@ -15,26 +16,21 @@ function Home() {
     setError('')
     setGuestDataAvailable(true)
 
-    const token = localStorage.getItem('token')
-    const headers = token
-      ? {
-          Authorization: `Bearer ${token}`,
-        }
-      : {}
-
     try {
       const [recipesRes, eventsRes] = await Promise.all([
-        axios.get('http://localhost:5000/api/recipes', { headers }),
-        axios.get('http://localhost:5000/api/events', { headers }),
+        api.get('/recipes'),
+        api.get('/events'),
       ])
+
 
       setRecipes(recipesRes.data || [])
       setEvents(eventsRes.data || [])
 
       try {
-        const guestsRes = await axios.get('http://localhost:5000/api/guests', { headers })
+        const guestsRes = await api.get('/guests')
         setGuests(guestsRes.data || [])
         setGuestDataAvailable(true)
+
       } catch (guestErr) {
         console.warn('Guest analytics unavailable:', guestErr)
         setGuests([])

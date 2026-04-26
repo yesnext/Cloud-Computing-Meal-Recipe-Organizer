@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import axios from 'axios'
+import api from '../api'
+
 import Navigation from '../components/Navigation'
 
 function CheckIn() {
@@ -13,15 +14,11 @@ function CheckIn() {
 
   const fetchCheckInData = async () => {
     try {
-      const token = localStorage.getItem('token')
       const [eventRes, invitesRes] = await Promise.all([
-        axios.get(`http://localhost:5000/api/events/${id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-        axios.get(`http://localhost:5000/api/invites/event/${id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
+        api.get(`/events/${id}`),
+        api.get(`/invites/event/${id}`),
       ])
+
       setEvent(eventRes.data)
       setInvites(invitesRes.data)
     } catch (err) {
@@ -38,12 +35,11 @@ function CheckIn() {
 
   const toggleCheckIn = async (inviteID, type = 'main') => {
     try {
-      const token = localStorage.getItem('token')
-      const response = await axios.patch(
-        `http://localhost:5000/api/invites/${inviteID}/checkin?type=${type}`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
+      const response = await api.patch(
+        `/invites/${inviteID}/checkin?type=${type}`,
+        {}
       )
+
       
       // Update local state
       setInvites(invites.map(inv => 

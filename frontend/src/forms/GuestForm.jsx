@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import api from '../api'
+
 import Navigation from '../components/Navigation'
 
 const FormField = ({ label, children, error }) => (
@@ -23,15 +24,15 @@ function GuestForm() {
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const navigate = useNavigate()
-  const token = localStorage.getItem('token')
-  const authHeader = { Authorization: `Bearer ${token}` }
+
 
   // Load user's events so they can pick from a dropdown
   useEffect(() => {
     const fetchEvents = async () => {
       try {
-        const res = await axios.get('http://localhost:5000/api/events', { headers: authHeader })
+        const res = await api.get('/events')
         setEvents(res.data)
+
       } catch (err) {
         console.error('Failed to load events:', err)
       } finally {
@@ -56,11 +57,11 @@ function GuestForm() {
     if (!validate()) return
     setSubmitting(true)
     try {
-      await axios.post(
-        'http://localhost:5000/api/invites',
-        { eventID, guestEmail },
-        { headers: authHeader }
+      await api.post(
+        '/invites',
+        { eventID, guestEmail }
       )
+
       navigate('/guests')
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to send invite')

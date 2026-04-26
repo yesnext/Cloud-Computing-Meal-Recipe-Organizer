@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import axios from 'axios'
+import api from '../api'
+
 import Navigation from '../components/Navigation'
 
 function RecipesList() {
@@ -20,12 +21,8 @@ function RecipesList() {
   useEffect(() => {
     const fetchRecipes = async () => {
       try {
-        const token = localStorage.getItem('token')
-        const response = await axios.get('http://localhost:5000/api/recipes', {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        })
+        const response = await api.get('/recipes')
+
         const fetchedRecipes = response.data
         setRecipes(fetchedRecipes)
 
@@ -45,11 +42,8 @@ function RecipesList() {
           creatorIds.map(async (creatorId) => {
             if (creatorNames[creatorId]) return
             try {
-              const creatorRes = await axios.get(`http://localhost:5000/api/users/id/${creatorId}`, {
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                },
-              })
+              const creatorRes = await api.get(`/users/id/${creatorId}`)
+
               creatorNamesMap[creatorId] = creatorRes.data?.name || `User ${creatorId}`
             } catch (err) {
               creatorNamesMap[creatorId] = `User ${creatorId}`

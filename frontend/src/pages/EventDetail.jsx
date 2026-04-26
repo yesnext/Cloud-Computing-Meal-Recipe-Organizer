@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import api from '../api'
+
 import Navigation from '../components/Navigation'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
@@ -27,13 +28,13 @@ function EventDetail() {
   const [inviteSuccess, setInviteSuccess] = useState('')
   const [sendingInvite, setSendingInvite] = useState(false)
 
-  const token = localStorage.getItem('token')
-  const authHeader = { Authorization: `Bearer ${token}` }
+
 
   const fetchInvites = async () => {
     try {
-      const res = await axios.get(`http://localhost:5000/api/invites/event/${id}`, { headers: authHeader })
+      const res = await api.get(`/invites/event/${id}`)
       setInvites(res.data)
+
     } catch (err) {
       console.error('Failed to load invites:', err)
     }
@@ -46,7 +47,8 @@ function EventDetail() {
     if (!inviteEmail) { setInviteError('Email is required'); return }
     setSendingInvite(true)
     try {
-      await axios.post('http://localhost:5000/api/invites', { eventID: id, guestEmail: inviteEmail }, { headers: authHeader })
+      await api.post('/invites', { eventID: id, guestEmail: inviteEmail })
+
       setInviteSuccess(`Invite sent to ${inviteEmail}`)
       setInviteEmail('')
       fetchInvites()
@@ -60,7 +62,8 @@ function EventDetail() {
   const handleRemoveInvite = async (inviteId) => {
     if (!window.confirm('Remove this invite?')) return
     try {
-      await axios.delete(`http://localhost:5000/api/invites/${inviteId}`, { headers: authHeader })
+      await api.delete(`/invites/${inviteId}`)
+
       fetchInvites()
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to remove invite')
@@ -79,11 +82,9 @@ function EventDetail() {
   const handleDelete = async () => {
     if (!window.confirm('Are you sure you want to delete this event?')) return;
     try {
-      const token = localStorage.getItem('token')
-      await axios.delete(`http://localhost:5000/api/events/${id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
+      await api.delete(`/events/${id}`)
       navigate('/events')
+
     } catch (err) {
       console.error('Error deleting event:', err)
       alert('Failed to delete event')
@@ -93,23 +94,16 @@ function EventDetail() {
   useEffect(() => {
     const fetchEvent = async () => {
       try {
-        const token = localStorage.getItem('token')
-        const response = await axios.get(`http://localhost:5000/api/events/${id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
+        const response = await api.get(`/events/${id}`)
+
         const eventData = response.data
         setEvent(eventData)
 
         const organizerID = typeof eventData.organizerID === 'object' ? eventData.organizerID._id : eventData.organizerID
         if (organizerID && organizerID !== currentUser.id) {
           try {
-            const organizerRes = await axios.get(`http://localhost:5000/api/users/id/${organizerID}`, {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            })
+            const organizerRes = await api.get(`/users/id/${organizerID}`)
+
             setOrganizerName(organizerRes.data?.name || '')
           } catch (orgErr) {
             console.warn('Unable to fetch organizer name:', orgErr)

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import axios from 'axios'
+import api from '../api'
+
 import Navigation from '../components/Navigation'
 
 function EventsList() {
@@ -20,12 +21,8 @@ function EventsList() {
   useEffect(() => {
     const fetchEvents = async () => {
       try {
-        const token = localStorage.getItem('token')
-        const response = await axios.get('http://localhost:5000/api/events', {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        })
+        const response = await api.get('/events')
+
         const fetchedEvents = response.data
         setEvents(fetchedEvents)
 
@@ -45,11 +42,8 @@ function EventsList() {
           organizerIds.map(async (organizerID) => {
             if (organizerNames[organizerID]) return
             try {
-              const organizerRes = await axios.get(`http://localhost:5000/api/users/id/${organizerID}`, {
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                },
-              })
+              const organizerRes = await api.get(`/users/id/${organizerID}`)
+
               organizerNamesMap[organizerID] = organizerRes.data?.name || `User ${organizerID}`
             } catch (err) {
               organizerNamesMap[organizerID] = `User ${organizerID}`

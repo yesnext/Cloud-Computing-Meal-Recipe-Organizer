@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import axios from 'axios'
+import api from '../api'
+
 import ThemeToggle from '../components/ThemeToggle'
 
 function SignUp() {
@@ -37,11 +38,12 @@ function SignUp() {
     }
 
     try {
-      const response = await axios.post('http://localhost:5000/api/auth/signup', {
+      const response = await api.post('/auth/signup', {
         name,
         email,
         password
       })
+
 
       if (response.data.success) {
         localStorage.setItem('token', response.data.token)
