@@ -7,6 +7,14 @@ function RecipesList() {
   const [recipes, setRecipes] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const currentUser = JSON.parse(localStorage.getItem('user') || '{}')
+
+  const getCreatorLabel = (createdBy) => {
+    if (!createdBy) return 'Author unknown'
+    if (typeof createdBy === 'object' && createdBy.name) return createdBy.name
+    if (createdBy === currentUser.id) return 'You'
+    return `User ${createdBy}`
+  }
 
   useEffect(() => {
     const fetchRecipes = async () => {
@@ -58,7 +66,11 @@ function RecipesList() {
             </div>
           ) : (
             recipes.map((recipe) => (
-              <div key={recipe._id} className="rounded-[2rem] border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark p-6 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-colors">
+              <Link
+                key={recipe._id}
+                to={`/recipes/${recipe._id}`}
+                className="block rounded-[2rem] border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark p-6 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-colors hover:border-primary-light dark:hover:border-primary-dark"
+              >
                 <h2 className="text-xl font-semibold text-text-light dark:text-text-dark mb-2">{recipe.title}</h2>
                 <p className="text-secondary-light dark:text-secondary-dark mb-4">{recipe.description}</p>
                 <div className="flex flex-wrap gap-2 text-xs text-secondary-light dark:text-secondary-dark">
@@ -68,7 +80,8 @@ function RecipesList() {
                   <span>{recipe.cookTime} min cook</span>
                   <span>{recipe.isPublic ? 'Public' : 'Private'}</span>
                 </div>
-              </div>
+                <p className="mt-4 text-xs text-secondary-light dark:text-secondary-dark">Created by: {getCreatorLabel(recipe.createdBy)}</p>
+              </Link>
             ))
           )}
         </div>

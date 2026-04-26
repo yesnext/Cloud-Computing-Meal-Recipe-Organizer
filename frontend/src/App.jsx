@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Login from './pages/Login'
 import SignUp from './pages/SignUp'
 import RecipesList from './pages/RecipesList'
+import RecipeDetail from './pages/RecipeDetail'
 import RecipeForm from './forms/RecipeForm'
 import EventsList from './pages/EventsList'
 import EventForm from './forms/EventForm'
@@ -47,6 +48,7 @@ function App() {
       <Route path="/login" element={<Navigate to="/recipes" />} />
       <Route path="/recipes" element={<RecipesList />} />
       <Route path="/recipes/new" element={<RecipeForm />} />
+      <Route path="/recipes/:id" element={<RecipeDetail />} />
       <Route path="/events" element={<EventsList />} />
       <Route path="/events/new" element={<EventForm />} />
       <Route path="/guests" element={<GuestsList />} />
