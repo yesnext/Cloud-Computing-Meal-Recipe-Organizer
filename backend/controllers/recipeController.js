@@ -42,6 +42,7 @@ export const createRecipe = async (req, res) => {
       cookTime,
       servings,
       cuisine,
+      instructions,
       isPublic,
     } = req.body;
 
@@ -53,6 +54,7 @@ export const createRecipe = async (req, res) => {
       cookTime,
       servings,
       cuisine,
+      instructions,
       createdBy: userID,
       isPublic,
     });
