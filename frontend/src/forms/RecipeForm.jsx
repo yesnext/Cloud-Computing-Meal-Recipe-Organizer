@@ -16,8 +16,9 @@ const defaultRecipe = {
   cookTime: '',
   servings: '',
   cuisine: cuisines[0],
-  isPublic: 'Yes',
+  isPublic: true,
 }
+
 
 const FormField = ({ label, children }) => (
   <label className="block text-sm font-medium text-text-light dark:text-text-dark">
@@ -58,7 +59,8 @@ function RecipeForm() {
           cookTime: recipe.cookTime?.toString() || '',
           servings: recipe.servings?.toString() || '',
           cuisine: recipe.cuisine || cuisines[0],
-          isPublic: recipe.isPublic ? 'Yes' : 'No',
+          isPublic: Boolean(recipe.isPublic),
+
           instructions: recipe.instructions?.length ? recipe.instructions : [''],
         })
       } catch (err) {
@@ -132,8 +134,9 @@ function RecipeForm() {
         servings: parseInt(form.servings),
         cuisine: form.cuisine,
         instructions: form.instructions.filter(step => step.trim() !== ''),
-        isPublic: form.isPublic === 'Yes',
+        isPublic: form.isPublic,
       }
+
 
       const config = {
         headers: {
@@ -291,29 +294,19 @@ function RecipeForm() {
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
               <FormField label="Visibility">
-                <div className="flex gap-6 mt-1">
-                  <label className="flex items-center gap-2 cursor-pointer group">
-                    <input
-                      type="radio"
-                      name="isPublic"
-                      value="Yes"
-                      checked={form.isPublic === 'Yes'}
-                      onChange={(e) => setForm({ ...form, isPublic: e.target.value })}
-                      className="w-5 h-5 border-2 border-secondary-light dark:border-secondary-dark text-primary-light dark:text-primary-dark focus:ring-primary-light dark:focus:ring-primary-dark transition-colors"
-                    />
-                    <span className="text-text-light dark:text-text-dark group-hover:opacity-80 transition-opacity">Public</span>
+                <div className="flex items-center gap-3 mt-2">
+                  <input
+                    type="checkbox"
+                    id="isPublic"
+                    checked={form.isPublic}
+                    onChange={(e) => setForm({ ...form, isPublic: e.target.checked })}
+                    className="w-5 h-5 rounded border-secondary-light dark:border-secondary-dark text-primary-light dark:text-primary-dark focus:ring-primary-light dark:focus:ring-primary-dark transition-colors cursor-pointer"
+                  />
+                  <label htmlFor="isPublic" className="text-text-light dark:text-text-dark cursor-pointer select-none">
+                    Make this recipe public (anyone can see it)
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer group">
-                    <input
-                      type="radio"
-                      name="isPublic"
-                      value="No"
-                      checked={form.isPublic === 'No'}
-                      onChange={(e) => setForm({ ...form, isPublic: e.target.value })}
-                      className="w-5 h-5 border-2 border-secondary-light dark:border-secondary-dark text-primary-light dark:text-text-dark focus:ring-primary-light dark:focus:ring-primary-dark transition-colors"
-                    />
-                    <span className="text-text-light dark:text-text-dark group-hover:opacity-80 transition-opacity">Private</span>
-                  </label>
+
+
                 </div>
               </FormField>
             </div>

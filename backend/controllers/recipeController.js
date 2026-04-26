@@ -33,9 +33,10 @@ export const getSingleRecipe = async (req, res) => {
     const userID = req.user.id;
     const recipeID = req.params.id;
     const recipe = await Recipe.findOne({ _id: recipeID });
-    if (!recipe || (!recipe.isPublic && recipe.createdBy !== userID)) {
+    if (!recipe || (!recipe.isPublic && !recipe.createdBy.equals(userID))) {
       return res.status(404).json({ message: "Recipe not found" });
     }
+
     res.json(recipe);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -80,9 +81,10 @@ export const editRecipe = async (req, res) => {
     const userID = req.user.id;
     const recipeID = req.params.id;
     const originalRecipe = await Recipe.findOne({ _id: recipeID });
-    if (!originalRecipe || originalRecipe.createdBy !== userID) {
+    if (!originalRecipe || !originalRecipe.createdBy.equals(userID)) {
       return res.status(404).json({ message: "Recipe not found" });
     }
+
 
     const updatedRecipe = await Recipe.findByIdAndUpdate(recipeID, req.body, {
       returnDocument: "after",
@@ -99,9 +101,10 @@ export const deleteRecipe = async (req, res) => {
     const userID = req.user.id;
     const recipeID = req.params.id;
     const recipe = await Recipe.findOne({ _id: recipeID });
-    if (!recipe || recipe.createdBy !== userID) {
+    if (!recipe || !recipe.createdBy.equals(userID)) {
       return res.status(404).json({ message: "Recipe not found" });
     }
+
 
     await Recipe.findByIdAndDelete(recipeID);
     res.json({ success: true, message: "Recipe Deleted" });
