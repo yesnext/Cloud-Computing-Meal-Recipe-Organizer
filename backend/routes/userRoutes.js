@@ -5,6 +5,7 @@ import { protect } from "../middleware/auth.js";
 const router = express.Router();
 
 router.get("/", protect, userController.getUser);
+router.get("/:id", userController.getUserByID);
 router.post("/", userController.createUser);
 router.put("/", protect, userController.editUser);
 router.delete("/", protect, userController.deleteUser);
