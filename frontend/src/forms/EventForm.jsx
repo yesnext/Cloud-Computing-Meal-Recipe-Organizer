@@ -13,7 +13,6 @@ const defaultEvent = {
   capacity: '',
   recipesIncluded: '',
   status: eventStatusOptions[0],
-  organizerID: '',
 }
 
 const FormField = ({ label, children }) => (
@@ -25,20 +24,22 @@ const FormField = ({ label, children }) => (
 
 function EventForm() {
   const [form, setForm] = useState(defaultEvent)
+  const [error, setError] = useState('')
   const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
 
     try {
       const token = localStorage.getItem('token')
       const eventData = {
         title: form.title,
         description: form.description,
-        dateTime: new Date(form.dateTime).toISOString(),
-        duration: parseInt(form.duration),
-        capacity: parseInt(form.capacity),
-        recipesIncluded: form.recipesIncluded ? [form.recipesIncluded] : [],
+        dateTime: form.dateTime ? new Date(form.dateTime).toISOString() : undefined,
+        duration: parseInt(form.duration) || 0,
+        capacity: parseInt(form.capacity) || 0,
+        status: form.status,
       }
 
       await axios.post('http://localhost:5000/api/events', eventData, {
@@ -50,7 +51,7 @@ function EventForm() {
       navigate('/events')
     } catch (err) {
       console.error('Error creating event:', err)
-      // You could add error state here
+      setError(err.response?.data?.error || err.response?.data?.message || err.message || 'Failed to create event. Please check your inputs.')
     }
   }
 
@@ -62,6 +63,12 @@ function EventForm() {
           <h1 className="text-3xl font-semibold text-text-light dark:text-text-dark">Add New Event</h1>
           <p className="mt-2 text-secondary-light dark:text-secondary-dark">Create a new event for your meal planner.</p>
         </div>
+
+        {error && (
+          <div className="mb-6 p-4 rounded-2xl bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200 border border-red-200 dark:border-red-800">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="rounded-[2rem] border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark p-8 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-colors">
@@ -105,13 +112,6 @@ function EventForm() {
                   type="number"
                   value={form.capacity}
                   onChange={(e) => setForm({ ...form, capacity: e.target.value })}
-                  className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
-                />
-              </FormField>
-              <FormField label="Organizer ID">
-                <input
-                  value={form.organizerID}
-                  onChange={(e) => setForm({ ...form, organizerID: e.target.value })}
                   className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
                 />
               </FormField>
