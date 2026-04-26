@@ -1,26 +1,32 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import axios from 'axios'
 import Navigation from '../components/Navigation'
 
-const mockGuests = [
-  {
-    id: 1,
-    eventID: 'Friday Feast',
-    guestID: 'Ali123',
-    status: 'Attending',
-    dietSummary: 'Salmon, Couscous Salad',
-    dietNotes: 'No peanuts',
-    plusOne: 'No',
-    invitedBy: '',
-    sentAt: '2026-04-20T15:30',
-  },
-]
-
 function GuestsList() {
-  const [guests, setGuests] = useState(mockGuests)
+  const [guests, setGuests] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    // fetch('/api/guests').then(res => res.json()).then(setGuests)
+    const fetchGuests = async () => {
+      try {
+        const token = localStorage.getItem('token')
+        const response = await axios.get('http://localhost:5000/api/guests', {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
+        setGuests(response.data)
+      } catch (err) {
+        setError('Failed to load guest invites')
+        console.error('Error fetching guests:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchGuests()
   }, [])
 
   return (
@@ -38,17 +44,44 @@ function GuestsList() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {guests.map((guest) => (
-            <div key={guest.id} className="rounded-[2rem] border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark p-6 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-colors">
-              <h2 className="text-xl font-semibold text-text-light dark:text-text-dark mb-2">{guest.guestID}</h2>
-              <p className="text-secondary-light dark:text-secondary-dark mb-4">Event: {guest.eventID}</p>
-              <div className="flex flex-wrap gap-2 text-xs text-secondary-light dark:text-secondary-dark">
-                <span>{guest.status}</span>
-                <span>Plus one: {guest.plusOne}</span>
-                <span>Diet notes: {guest.dietNotes || 'None'}</span>
-              </div>
+          {loading ? (
+            <div className="col-span-full text-center py-8">
+              <p className="text-secondary-light dark:text-secondary-dark">Loading guest invites...</p>
             </div>
-          ))}
+          ) : error ? (
+            <div className="col-span-full text-center py-8">
+              <p className="text-red-500">{error}</p>
+            </div>
+          ) : guests.length === 0 ? (
+            <div className="col-span-full text-center py-8">
+              <p className="text-secondary-light dark:text-secondary-dark">No guest invites yet. Create your first event to invite guests!</p>
+            </div>
+          ) : (
+            guests.map((guest) => (
+              <div key={guest._id} className="rounded-[2rem] border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark p-6 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-colors">
+                <h2 className="text-xl font-semibold text-text-light dark:text-text-dark mb-2">
+                  {guest.guestID?.name || 'Unknown Guest'}
+                </h2>
+                <p className="text-secondary-light dark:text-secondary-dark mb-2">
+                  Event: {guest.eventID?.title || 'Unknown Event'}
+                </p>
+                <p className="text-secondary-light dark:text-secondary-dark mb-4">
+                  Invited by: {guest.invitedBy?.name || 'You'}
+                </p>
+                <div className="flex flex-wrap gap-2 text-xs text-secondary-light dark:text-secondary-dark">
+                  <span className={`px-2 py-1 rounded-full ${
+                    guest.status === 'Attending' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                    guest.status === 'Not Attending' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
+                    'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
+                  }`}>
+                    {guest.status}
+                  </span>
+                  <span>Plus one: {guest.plusOne ? 'Yes' : 'No'}</span>
+                  {guest.dietNotes && <span>Diet notes: {guest.dietNotes}</span>}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

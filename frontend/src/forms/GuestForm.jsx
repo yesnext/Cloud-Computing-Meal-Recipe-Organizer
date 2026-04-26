@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import axios from 'axios'
 import Navigation from '../components/Navigation'
 
 const guestStatusOptions = ['Attending', 'Not Attending', 'Pending']
@@ -16,22 +17,43 @@ const defaultGuest = {
   sentAt: '',
 }
 
+const FormField = ({ label, children }) => (
+  <label className="block text-sm font-medium text-text-light dark:text-text-dark">
+    {label}
+    <div className="mt-2">{children}</div>
+  </label>
+)
+
 function GuestForm() {
   const [form, setForm] = useState(defaultGuest)
   const navigate = useNavigate()
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    console.log('Submitting guest:', form)
-    navigate('/guests')
-  }
 
-  const FormField = ({ label, children }) => (
-    <label className="block text-sm font-medium text-text-light dark:text-text-dark">
-      {label}
-      <div className="mt-2">{children}</div>
-    </label>
-  )
+    try {
+      const token = localStorage.getItem('token')
+      const guestData = {
+        eventID: form.eventID,
+        guestID: form.guestID,
+        status: form.status,
+        dietSummary: form.dietSummary ? [form.dietSummary] : [],
+        dietNotes: form.dietNotes,
+        plusOne: form.plusOne === 'Yes',
+      }
+
+      await axios.post('http://localhost:5000/api/guests', guestData, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+
+      navigate('/guests')
+    } catch (err) {
+      console.error('Error creating guest invite:', err)
+      // You could add error state here
+    }
+  }
 
   return (
     <div className="min-h-screen bg-background-light dark:bg-background-dark transition-colors">

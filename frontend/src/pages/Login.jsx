@@ -1,18 +1,35 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import axios from 'axios'
 import ThemeToggle from '../components/ThemeToggle'
 
 function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault()
-    // Mock login - in real app, call API
-    if (email && password) {
-      localStorage.setItem('loggedIn', 'true')
-      navigate('/recipes')
+    setError('')
+    setLoading(true)
+
+    try {
+      const response = await axios.post('http://localhost:5000/api/auth/login', {
+        email,
+        password
+      })
+
+      if (response.data.success) {
+        localStorage.setItem('token', response.data.token)
+        localStorage.setItem('user', JSON.stringify(response.data.user))
+        navigate('/recipes')
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Login failed')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -24,6 +41,13 @@ function Login() {
       <div className="w-full max-w-md">
         <div className="bg-background-light dark:bg-background-dark rounded-[2rem] border border-secondary-light dark:border-secondary-dark shadow-[0_16px_40px_rgba(15,23,42,0.08)] p-8">
           <h1 className="text-2xl font-semibold text-text-light dark:text-text-dark text-center mb-6">Sign in to your account</h1>
+
+          {error && (
+            <div className="mb-4 p-3 bg-red-500 text-white rounded-2xl text-sm">
+              {error}
+            </div>
+          )}
+
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-text-light dark:text-text-dark mb-2">Email</label>
@@ -45,8 +69,12 @@ function Login() {
                 required
               />
             </div>
-            <button type="submit" className="w-full rounded-full bg-primary-light dark:bg-primary-dark hover:opacity-90 px-6 py-3 text-sm font-semibold text-text-light dark:text-text-dark transition">
-              Sign in
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-full bg-primary-light dark:bg-primary-dark hover:opacity-90 disabled:opacity-50 px-6 py-3 text-sm font-semibold text-text-light dark:text-text-dark transition"
+            >
+              {loading ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
 

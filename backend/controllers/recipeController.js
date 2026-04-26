@@ -33,6 +33,7 @@ export const getSingleRecipe = async (req, res) => {
 
 export const createRecipe = async (req, res) => {
   try {
+    const userID = req.user.id;
     const {
       title,
       description,
@@ -41,7 +42,6 @@ export const createRecipe = async (req, res) => {
       cookTime,
       servings,
       cuisine,
-      createdBy,
       isPublic,
     } = req.body;
 
@@ -53,7 +53,7 @@ export const createRecipe = async (req, res) => {
       cookTime,
       servings,
       cuisine,
-      createdBy,
+      createdBy: userID,
       isPublic,
     });
     res.status(201).json({ success: true, data: recipe });

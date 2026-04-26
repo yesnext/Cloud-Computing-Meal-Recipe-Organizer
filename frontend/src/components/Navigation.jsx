@@ -1,8 +1,9 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import ThemeToggle from './ThemeToggle'
 
 function Navigation() {
   const location = useLocation()
+  const navigate = useNavigate()
 
   const navItems = [
     { path: '/recipes', label: 'Recipes' },
@@ -37,8 +38,9 @@ function Navigation() {
           <ThemeToggle />
           <button
             onClick={() => {
-              localStorage.removeItem('loggedIn')
-              window.location.href = '/login'
+              localStorage.removeItem('token')
+              localStorage.removeItem('user')
+              navigate('/login')
             }}
             className="px-4 py-2 rounded-full text-sm font-medium bg-accent-light dark:bg-accent-dark text-text-light dark:text-text-dark hover:opacity-80 transition"
           >

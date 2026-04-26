@@ -6,6 +6,8 @@ import Stripe from "stripe";
 import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import recipeRoutes from "./routes/recipeRoutes.js";
+import eventRoutes from "./routes/eventRoutes.js";
+import guestRoutes from "./routes/guestRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -16,6 +18,8 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/recipes", recipeRoutes);
+app.use("/api/events", eventRoutes);
+app.use("/api/guests", guestRoutes);
 
 app.get("/", (req, res) => {
   res.send("Backend is Running");

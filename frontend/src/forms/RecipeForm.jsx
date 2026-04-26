@@ -1,42 +1,90 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import axios from 'axios'
 import Navigation from '../components/Navigation'
 
-const units = ['Teaspoon', 'Tablespoon', 'Cup', 'Gram', 'No. of']
-const cuisines = ['Italian', 'Seafood', 'Tabee5', 'Mexican', 'Mediterranean']
+const units = ['Teaspoon', 'Tablespoon', 'Cup', 'Gram', 'Kilogram', 'Milliliter', 'Liter', 'Piece']
+const cuisines = ['Italian', 'Seafood', 'Middle Eastern', 'Asian', 'American', 'Mexican', 'Indian', 'Mediterranean', 'Other']
 const yesNoOptions = ['Yes', 'No']
 
 const defaultRecipe = {
   title: '',
   description: '',
-  ingredients: '',
-  quantity: '',
-  unit: units[0],
+  ingredients: [{ name: '', quantity: '', unit: 'Teaspoon' }],
   prepTime: '',
   cookTime: '',
   servings: '',
   cuisine: cuisines[0],
-  createdBy: '',
   isPublic: yesNoOptions[0],
 }
 
+const FormField = ({ label, children }) => (
+  <label className="block text-sm font-medium text-text-light dark:text-text-dark">
+    {label}
+    <div className="mt-2">{children}</div>
+  </label>
+)
+
 function RecipeForm() {
   const [form, setForm] = useState(defaultRecipe)
+  const [error, setError] = useState('')
   const navigate = useNavigate()
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    // In real app, POST to /api/recipes
-    console.log('Submitting recipe:', form)
-    navigate('/recipes')
+  const addIngredient = () => {
+    setForm({
+      ...form,
+      ingredients: [...form.ingredients, { name: '', quantity: '', unit: 'Teaspoon' }]
+    })
   }
 
-  const FormField = ({ label, children }) => (
-    <label className="block text-sm font-medium text-text-light dark:text-text-dark">
-      {label}
-      <div className="mt-2">{children}</div>
-    </label>
-  )
+  const removeIngredient = (index) => {
+    setForm({
+      ...form,
+      ingredients: form.ingredients.filter((_, i) => i !== index)
+    })
+  }
+
+  const updateIngredient = (index, field, value) => {
+    const updatedIngredients = form.ingredients.map((ing, i) =>
+      i === index ? { ...ing, [field]: value } : ing
+    )
+    setForm({ ...form, ingredients: updatedIngredients })
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+
+    try {
+      const token = localStorage.getItem('token')
+      const recipeData = {
+        title: form.title,
+        description: form.description,
+        ingredients: form.ingredients.map(ing => ({
+          name: ing.name,
+          quantity: parseFloat(ing.quantity),
+          unit: ing.unit,
+        })),
+        prepTime: parseInt(form.prepTime),
+        cookTime: parseInt(form.cookTime),
+        servings: parseInt(form.servings),
+        cuisine: form.cuisine,
+        isPublic: form.isPublic === 'Yes',
+      }
+
+      await axios.post('http://localhost:5000/api/recipes', recipeData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+
+      navigate('/recipes')
+    } catch (err) {
+      const message = err.response?.data?.message || err.message || 'Could not save recipe.'
+      setError(message)
+      console.error('Error creating recipe:', err)
+    }
+  }
 
   return (
     <div className="min-h-screen bg-background-light dark:bg-background-dark transition-colors">
@@ -48,6 +96,11 @@ function RecipeForm() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {error && (
+            <div className="rounded-2xl bg-red-500/20 border border-red-500 text-red-700 px-4 py-3 text-sm">
+              {error}
+            </div>
+          )}
           <div className="rounded-[2rem] border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark p-8 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-colors">
             <FormField label="Recipe title">
               <input
@@ -66,35 +119,62 @@ function RecipeForm() {
                 required
               />
             </FormField>
-            <div className="grid gap-4 lg:grid-cols-2">
-              <FormField label="Ingredients">
-                <input
-                  value={form.ingredients}
-                  onChange={(e) => setForm({ ...form, ingredients: e.target.value })}
-                  className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
-                  placeholder="Comma-separated"
-                />
-              </FormField>
-              <FormField label="Quantity">
-                <input
-                  value={form.quantity}
-                  onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                  className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
-                />
-              </FormField>
-            </div>
-            <div className="grid gap-4 lg:grid-cols-2">
-              <FormField label="Unit">
-                <select
-                  value={form.unit}
-                  onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                  className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
+            <FormField label="Ingredients">
+              <div className="space-y-3">
+                {form.ingredients.map((ingredient, index) => (
+                  <div key={index} className="flex gap-3 items-end">
+                    <div className="flex-1">
+                      <input
+                        value={ingredient.name}
+                        onChange={(e) => updateIngredient(index, 'name', e.target.value)}
+                        className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
+                        placeholder="Ingredient name"
+                        required
+                      />
+                    </div>
+                    <div className="w-24">
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={ingredient.quantity}
+                        onChange={(e) => updateIngredient(index, 'quantity', e.target.value)}
+                        className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
+                        placeholder="Qty"
+                        required
+                      />
+                    </div>
+                    <div className="w-32">
+                      <select
+                        value={ingredient.unit}
+                        onChange={(e) => updateIngredient(index, 'unit', e.target.value)}
+                        className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
+                      >
+                        {units.map((unit) => (
+                          <option key={unit} value={unit}>{unit}</option>
+                        ))}
+                      </select>
+                    </div>
+                    {form.ingredients.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeIngredient(index)}
+                        className="px-3 py-3 text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 transition-colors"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={addIngredient}
+                  className="px-4 py-2 text-primary-light dark:text-primary-dark hover:opacity-80 text-sm font-medium transition-colors"
                 >
-                  {units.map((option) => (
-                    <option key={option} value={option}>{option}</option>
-                  ))}
-                </select>
-              </FormField>
+                  + Add Ingredient
+                </button>
+              </div>
+            </FormField>
+            <div className="grid gap-4 lg:grid-cols-3">
               <FormField label="Cuisine">
                 <select
                   value={form.cuisine}
@@ -133,13 +213,6 @@ function RecipeForm() {
               </FormField>
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
-              <FormField label="Created by">
-                <input
-                  value={form.createdBy}
-                  onChange={(e) => setForm({ ...form, createdBy: e.target.value })}
-                  className="w-full rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3 text-text-light dark:text-text-dark focus:border-primary-light dark:focus:border-primary-dark focus:outline-none transition-colors"
-                />
-              </FormField>
               <FormField label="Public">
                 <select
                   value={form.isPublic}

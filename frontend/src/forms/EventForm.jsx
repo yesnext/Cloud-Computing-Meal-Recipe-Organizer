@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import axios from 'axios'
 import Navigation from '../components/Navigation'
 
 const eventStatusOptions = ['Upcoming', 'Active', 'Ended', 'Cancelled']
@@ -15,22 +16,43 @@ const defaultEvent = {
   organizerID: '',
 }
 
+const FormField = ({ label, children }) => (
+  <label className="block text-sm font-medium text-text-light dark:text-text-dark">
+    {label}
+    <div className="mt-2">{children}</div>
+  </label>
+)
+
 function EventForm() {
   const [form, setForm] = useState(defaultEvent)
   const navigate = useNavigate()
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    console.log('Submitting event:', form)
-    navigate('/events')
-  }
 
-  const FormField = ({ label, children }) => (
-    <label className="block text-sm font-medium text-text-light dark:text-text-dark">
-      {label}
-      <div className="mt-2">{children}</div>
-    </label>
-  )
+    try {
+      const token = localStorage.getItem('token')
+      const eventData = {
+        title: form.title,
+        description: form.description,
+        dateTime: new Date(form.dateTime).toISOString(),
+        duration: parseInt(form.duration),
+        capacity: parseInt(form.capacity),
+        recipesIncluded: form.recipesIncluded ? [form.recipesIncluded] : [],
+      }
+
+      await axios.post('http://localhost:5000/api/events', eventData, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+
+      navigate('/events')
+    } catch (err) {
+      console.error('Error creating event:', err)
+      // You could add error state here
+    }
+  }
 
   return (
     <div className="min-h-screen bg-background-light dark:bg-background-dark transition-colors">

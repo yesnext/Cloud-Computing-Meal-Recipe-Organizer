@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import axios from 'axios'
 import ThemeToggle from '../components/ThemeToggle'
 
 function SignUp() {
@@ -8,32 +9,50 @@ function SignUp() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
 
-  const handleSignUp = (e) => {
+  const handleSignUp = async (e) => {
     e.preventDefault()
     setError('')
+    setLoading(true)
 
     // Validation
     if (!name || !email || !password || !confirmPassword) {
       setError('All fields are required')
+      setLoading(false)
       return
     }
 
     if (password !== confirmPassword) {
       setError('Passwords do not match')
+      setLoading(false)
       return
     }
 
     if (password.length < 6) {
       setError('Password must be at least 6 characters')
+      setLoading(false)
       return
     }
 
-    // Mock sign up - in real app, call API
-    localStorage.setItem('loggedIn', 'true')
-    localStorage.setItem('userName', name)
-    navigate('/recipes')
+    try {
+      const response = await axios.post('http://localhost:5000/api/auth/signup', {
+        name,
+        email,
+        password
+      })
+
+      if (response.data.success) {
+        localStorage.setItem('token', response.data.token)
+        localStorage.setItem('user', JSON.stringify(response.data.user))
+        navigate('/recipes')
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Signup failed')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -97,8 +116,12 @@ function SignUp() {
                 required
               />
             </div>
-            <button type="submit" className="w-full rounded-full bg-primary-light dark:bg-primary-dark hover:opacity-90 px-6 py-3 text-sm font-semibold text-text-light dark:text-text-dark transition">
-              Create Account
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-full bg-primary-light dark:bg-primary-dark hover:opacity-90 disabled:opacity-50 px-6 py-3 text-sm font-semibold text-text-light dark:text-text-dark transition"
+            >
+              {loading ? 'Creating Account...' : 'Create Account'}
             </button>
           </form>
 
