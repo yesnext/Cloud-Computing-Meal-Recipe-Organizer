@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import Navigation from '../components/Navigation'
 
 function RecipeDetail() {
+  const navigate = useNavigate()
   const { id } = useParams()
   const [recipe, setRecipe] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -67,12 +68,50 @@ function RecipeDetail() {
             <h1 className="text-3xl font-semibold text-text-light dark:text-text-dark">Recipe Details</h1>
             <p className="text-secondary-light dark:text-secondary-dark">View the full recipe information below.</p>
           </div>
-          <Link
-            to="/recipes"
-            className="rounded-full bg-primary-light dark:bg-primary-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:opacity-90 transition"
-          >
-            Back to Recipes
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            {recipe && (() => {
+              const creatorId = typeof recipe.createdBy === 'object' ? recipe.createdBy._id?.toString() || recipe.createdBy.toString() : recipe.createdBy?.toString()
+              if (creatorId === currentUser.id) {
+                return (
+                  <>
+                    <Link
+                      to={`/recipes/${id}/edit`}
+                      className="rounded-full border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:opacity-90 transition"
+                    >
+                      Edit
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!window.confirm('Delete this recipe?')) return
+                        try {
+                          const token = localStorage.getItem('token')
+                          await axios.delete(`http://localhost:5000/api/recipes/${id}`, {
+                            headers: {
+                              Authorization: `Bearer ${token}`,
+                            },
+                          })
+                          navigate('/recipes')
+                        } catch (err) {
+                          setError(err.response?.data?.message || 'Could not delete recipe')
+                        }
+                      }}
+                      className="rounded-full bg-red-500 text-white px-5 py-3 text-sm font-semibold hover:opacity-90 transition"
+                    >
+                      Delete
+                    </button>
+                  </>
+                )
+              }
+              return null
+            })()}
+            <Link
+              to="/recipes"
+              className="rounded-full bg-primary-light dark:bg-primary-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:opacity-90 transition"
+            >
+              Back to Recipes
+            </Link>
+          </div>
         </div>
 
         {loading ? (

@@ -49,6 +49,7 @@ function App() {
       <Route path="/login" element={<Navigate to="/recipes" />} />
       <Route path="/recipes" element={<RecipesList />} />
       <Route path="/recipes/new" element={<RecipeForm />} />
+      <Route path="/recipes/:id/edit" element={<RecipeForm />} />
       <Route path="/recipes/:id" element={<RecipeDetail />} />
       <Route path="/events" element={<EventsList />} />
       <Route path="/events/new" element={<EventForm />} />
