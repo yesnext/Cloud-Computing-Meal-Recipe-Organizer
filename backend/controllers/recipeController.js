@@ -17,6 +17,17 @@ export const getRecipes = async (req, res) => {
   }
 };
 
+export const getPublicRecipes = async (req, res) => {
+  try {
+    const recipes = await Recipe.find({ isPublic: true }).sort({
+      createdAt: -1,
+    });
+    res.json(recipes);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
 export const getSingleRecipe = async (req, res) => {
   try {
     const userID = req.user.id;
