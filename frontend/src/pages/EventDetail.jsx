@@ -263,43 +263,43 @@ function EventDetail() {
                           key={invite._id}
                           className="flex items-center justify-between rounded-2xl border border-secondary-light dark:border-secondary-dark bg-background-light dark:bg-background-dark px-4 py-3"
                         >
-                          <div className="flex items-center gap-3">
-                            <div>
-                              <p className="text-sm font-medium text-text-light dark:text-text-dark">
-                                {invite.guestID?.name || 'Unknown'}
-                              </p>
-                              <p className="text-xs text-secondary-light dark:text-secondary-dark">
-                                {invite.guestID?.email}
-                              </p>
-                            </div>
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${INVITE_STATUS_STYLES[invite.status] || INVITE_STATUS_STYLES.Pending}`}>
-                              {invite.status}
-                            </span>
-                            {invite.plusOne && (
-                              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">+1</span>
-                            )}
-                            {invite.invitedBy && (
-                              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">
-                                Guest of {invite.invitedBy.name}
+                          <div>
+                            <div className="flex items-center gap-3">
+                              <div>
+                                <p className="text-sm font-medium text-text-light dark:text-text-dark">
+                                  {invite.guestID?.name || 'Unknown'}
+                                </p>
+                                <p className="text-xs text-secondary-light dark:text-secondary-dark">
+                                  {invite.guestID?.email}
+                                </p>
+                              </div>
+                              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${INVITE_STATUS_STYLES[invite.status] || INVITE_STATUS_STYLES.Pending}`}>
+                                {invite.status}
                               </span>
+                              {invite.plusOne && (
+                                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">+1</span>
+                              )}
+                              {invite.invitedBy && (
+                                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">
+                                  Guest of {invite.invitedBy.name}
+                                </span>
+                              )}
+                            </div>
+                            {invite.dietNotes && (
+                              <p className="mt-2 text-xs text-secondary-light dark:text-secondary-dark italic">
+                                Note: {invite.dietNotes}
+                              </p>
                             )}
                           </div>
-
-                          {invite.dietNotes && (
-                            <p className="mt-2 text-xs text-secondary-light dark:text-secondary-dark italic">
-                              Note: {invite.dietNotes}
-                            </p>
-                          )}
-                        </div>
-
                           <button
                             onClick={() => handleRemoveInvite(invite._id)}
-                            className="text-xs px-3 py-1 rounded-full bg-red-500 text-white hover:opacity-90 transition"
+                            className="text-xs px-3 py-1 rounded-full bg-red-500 text-white hover:opacity-90 transition flex-shrink-0"
                           >
                             Remove
                           </button>
                         </div>
                       ))}
+
                     </div>
                   )}
                 </div>
