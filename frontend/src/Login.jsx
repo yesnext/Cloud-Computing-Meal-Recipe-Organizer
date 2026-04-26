@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import ThemeToggle from './ThemeToggle'
 
 function Login() {
@@ -49,6 +49,13 @@ function Login() {
               Sign in
             </button>
           </form>
+
+          <div className="mt-6 text-center text-sm">
+            <span className="text-secondary-light dark:text-secondary-dark">Don't have an account? </span>
+            <Link to="/signup" className="text-primary-light dark:text-primary-dark font-semibold hover:opacity-80">
+              Sign up
+            </Link>
+          </div>
         </div>
       </div>
     </div>
