@@ -5,6 +5,7 @@ import { protect } from "../middleware/auth.js";
 const router = express.Router();
 
 router.get("/", protect, recipeController.getRecipes);
+router.get("/public", recipeController.getPublicRecipes);
 router.get("/:id", protect, recipeController.getSingleRecipe);
 router.post("/", protect, recipeController.createRecipe);
 router.put("/:id", protect, recipeController.editRecipe);
