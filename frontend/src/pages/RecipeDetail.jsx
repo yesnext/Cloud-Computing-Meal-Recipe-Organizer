@@ -4,6 +4,10 @@ import axios from 'axios'
 import Navigation from '../components/Navigation'
 
 function RecipeDetail() {
+  const { id } = useParams()
+  const [recipe, setRecipe] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}')
 
   const getCreatorLabel = (createdBy) => {
@@ -12,10 +16,6 @@ function RecipeDetail() {
     if (createdBy === currentUser.id) return 'You'
     return `User ${createdBy}`
   }
-  const { id } = useParams()
-  const [recipe, setRecipe] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
 
   useEffect(() => {
     const fetchRecipe = async () => {
