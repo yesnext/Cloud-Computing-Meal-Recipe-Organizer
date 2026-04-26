@@ -120,7 +120,9 @@ function EventDetail() {
     }
 
     fetchEvent()
+    fetchInvites()
   }, [id, currentUser.id])
+
 
   return (
     <div className="min-h-screen bg-background-light dark:bg-background-dark transition-colors">
@@ -135,9 +137,16 @@ function EventDetail() {
             {event?.organizerID?._id === currentUser.id && (
               <>
                 <Link
+                  to={`/events/${id}/checkin`}
+                  className="rounded-full bg-accent-light dark:bg-accent-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:opacity-90 transition"
+                >
+                  Check-In
+                </Link>
+                <Link
                   to={`/events/${id}/edit`}
                   className="rounded-full border border-secondary-light dark:border-secondary-dark px-5 py-3 text-sm font-semibold text-text-light dark:text-text-dark hover:bg-surface-light dark:hover:bg-surface-dark transition"
                 >
+
                   Edit
                 </Link>
                 <button
@@ -269,7 +278,20 @@ function EventDetail() {
                             {invite.plusOne && (
                               <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">+1</span>
                             )}
+                            {invite.invitedBy && (
+                              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">
+                                Guest of {invite.invitedBy.name}
+                              </span>
+                            )}
                           </div>
+
+                          {invite.dietNotes && (
+                            <p className="mt-2 text-xs text-secondary-light dark:text-secondary-dark italic">
+                              Note: {invite.dietNotes}
+                            </p>
+                          )}
+                        </div>
+
                           <button
                             onClick={() => handleRemoveInvite(invite._id)}
                             className="text-xs px-3 py-1 rounded-full bg-red-500 text-white hover:opacity-90 transition"

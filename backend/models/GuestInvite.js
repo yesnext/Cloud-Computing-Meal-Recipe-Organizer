@@ -41,7 +41,17 @@ const guestInviteSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    checkedIn: {
+      type: Boolean,
+      default: false,
+    },
+    plusOneCheckedIn: {
+      type: Boolean,
+      default: false,
+    },
     sentAt: {
+
+
       type: Date,
       default: Date.now,
     },

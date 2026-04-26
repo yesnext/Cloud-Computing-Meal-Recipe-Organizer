@@ -44,8 +44,10 @@ export const getEventInvites = async (req, res) => {
     const { eventID } = req.params;
     const invites = await GuestInvite.find({ eventID })
       .populate("guestID", "name email")
-      .populate("dietSummary");
+      .populate("dietSummary")
+      .populate("invitedBy", "name");
     res.json(invites);
+
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -205,4 +207,37 @@ export const getOrganizerGuests = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
+
+export const toggleCheckIn = async (req, res) => {
+  try {
+    const { inviteID } = req.params;
+    const { type } = req.query; // 'main' or 'plusOne'
+    const userID = req.user.id;
+
+    const invite = await GuestInvite.findById(inviteID).populate("eventID");
+    if (!invite) {
+      return res.status(404).json({ message: "Invite not found" });
+    }
+
+    if (invite.eventID.organizerID.toString() !== userID) {
+      return res.status(403).json({ message: "Only organizers can check-in guests" });
+    }
+
+    if (type === 'plusOne') {
+      if (!invite.plusOne) {
+        return res.status(400).json({ message: "No +1 guest associated with this invite" });
+      }
+      invite.plusOneCheckedIn = !invite.plusOneCheckedIn;
+    } else {
+      invite.checkedIn = !invite.checkedIn;
+    }
+
+    await invite.save();
+    res.json({ success: true, data: invite });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+
 
