@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import Navigation from './Navigation'
+import Navigation from '../components/Navigation'
 
 const units = ['Teaspoon', 'Tablespoon', 'Cup', 'Gram', 'No. of']
 const cuisines = ['Italian', 'Seafood', 'Tabee5', 'Mexican', 'Mediterranean']

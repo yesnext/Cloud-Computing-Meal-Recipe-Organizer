@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import Login from './Login'
-import SignUp from './SignUp'
-import RecipesList from './RecipesList'
-import RecipeForm from './RecipeForm'
-import EventsList from './EventsList'
-import EventForm from './EventForm'
-import GuestsList from './GuestsList'
-import GuestForm from './GuestForm'
+import Login from './pages/Login'
+import SignUp from './pages/SignUp'
+import RecipesList from './pages/RecipesList'
+import RecipeForm from './forms/RecipeForm'
+import EventsList from './pages/EventsList'
+import EventForm from './forms/EventForm'
+import GuestsList from './pages/GuestsList'
+import GuestForm from './forms/GuestForm'
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(localStorage.getItem('loggedIn') === 'true')

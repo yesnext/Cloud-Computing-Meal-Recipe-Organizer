@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import Navigation from './Navigation'
+import Navigation from '../components/Navigation'
 
 const eventStatusOptions = ['Upcoming', 'Active', 'Ended', 'Cancelled']
 

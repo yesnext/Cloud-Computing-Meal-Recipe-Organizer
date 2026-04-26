@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import ThemeToggle from './ThemeToggle'
+import ThemeToggle from '../components/ThemeToggle'
 
 function Login() {
   const [email, setEmail] = useState('')
